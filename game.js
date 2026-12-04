@@ -27,6 +27,9 @@ const PIECES = [
 ];
 
 const LINE_SCORES = [0, 100, 300, 500, 800];
+const TSPIN_SCORES = [400, 800, 1200, 1600];
+const PERFECT_CLEAR_SCORE = 3000;
+const POPUP_MS = 1200;
 
 const canvas = document.getElementById('board');
 const ctx = canvas.getContext('2d');
@@ -42,11 +45,19 @@ const overlayTitle = document.getElementById('overlay-title');
 const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
 const themeBtn = document.getElementById('theme-toggle');
+const comboEl = document.getElementById('combo');
+const b2bEl = document.getElementById('b2b');
+const soundEl = document.getElementById('sound');
 
 const THEME_KEY = 'tetris-theme';
+const MUTE_KEY = 'tetris-muted';
 let gridColor = '#22222e';
 
 let board, current, next, hold, holdUsed, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
+// combo: locks consecutivos que limpian líneas; b2b: el último clear fue Tetris o T-spin
+let combo, b2b, lastMoveRotate, popups;
+let muted = false;
+let audioCtx = null;
 
 function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
@@ -90,6 +101,7 @@ function tryRotate() {
     if (!collide(rotated, current.x + kick, current.y)) {
       current.shape = rotated;
       current.x += kick;
+      lastMoveRotate = true;
       return;
     }
   }
@@ -114,11 +126,90 @@ function clearLines() {
   }
   if (cleared) {
     lines += cleared;
-    score += (LINE_SCORES[cleared] || 0) * level;
     level = Math.floor(lines / 10) + 1;
     dropInterval = Math.max(100, 1000 - (level - 1) * 90);
-    updateHUD();
   }
+  return cleared;
+}
+
+// T-spin: pieza T, última acción una rotación y 3+ esquinas de su caja 3×3 ocupadas
+function isTSpin() {
+  if (current.type !== 3 || !lastMoveRotate) return false;
+  let corners = 0;
+  for (const [dx, dy] of [[0, 0], [2, 0], [0, 2], [2, 2]]) {
+    const nx = current.x + dx, ny = current.y + dy;
+    if (nx < 0 || nx >= COLS || ny >= ROWS || (ny >= 0 && board[ny][nx])) corners++;
+  }
+  return corners >= 3;
+}
+
+function scoreClear(cleared, tspin) {
+  if (!cleared) {
+    combo = 0;
+    if (tspin) {
+      score += TSPIN_SCORES[0] * level;
+      addPopup('T-SPIN', COLORS[3]);
+      sfx(330, 0.12);
+    }
+    return;
+  }
+  combo++;
+  let base = tspin ? TSPIN_SCORES[cleared] : LINE_SCORES[cleared];
+  const difficult = cleared === 4 || tspin;
+  if (difficult && b2b) {
+    base *= 1.5;
+    addPopup('B2B', '#ffd54f');
+  }
+  b2b = difficult;
+  score += Math.round(base * level * Math.max(1, combo));
+
+  if (tspin) addPopup(`T-SPIN ${['', 'SINGLE', 'DOUBLE', 'TRIPLE'][cleared]}`, COLORS[3]);
+  else if (cleared === 4) addPopup('TETRIS', COLORS[1]);
+  if (combo >= 2) addPopup(`COMBO x${combo}`, '#ff8a65');
+
+  // el tono sube con el combo
+  const freq = 440 * Math.pow(2, (Math.min(combo, 12) - 1) * 2 / 12);
+  sfx(freq, 0.1);
+  if (difficult) sfx(freq * 1.5, 0.15, 0.08);
+
+  if (board.every(row => row.every(v => v === 0))) {
+    score += PERFECT_CLEAR_SCORE * level;
+    addPopup('PERFECT CLEAR', '#81c784');
+    [523, 659, 784, 1047].forEach((f, i) => sfx(f, 0.12, i * 0.09));
+  }
+}
+
+function addPopup(text, color) {
+  popups.push({ text, color, age: 0 });
+}
+
+function updatePopups(dt) {
+  for (const p of popups) p.age += dt;
+  popups = popups.filter(p => p.age < POPUP_MS);
+}
+
+// Pitido sintetizado con WebAudio (sin archivos de audio)
+function sfx(freq, dur, delay = 0) {
+  if (muted) return;
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const t = audioCtx.currentTime + delay;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'square';
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.05, t);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.connect(gain).connect(audioCtx.destination);
+    osc.start(t);
+    osc.stop(t + dur);
+  } catch (e) {}
+}
+
+function toggleMute() {
+  muted = !muted;
+  try { localStorage.setItem(MUTE_KEY, muted ? '1' : '0'); } catch (e) {}
+  updateHUD();
 }
 
 function ghostY() {
@@ -129,6 +220,7 @@ function ghostY() {
 
 function hardDrop() {
   const gy = ghostY();
+  if (gy > current.y) lastMoveRotate = false;
   score += (gy - current.y) * 2;
   current.y = gy;
   lockPiece();
@@ -137,6 +229,7 @@ function hardDrop() {
 function softDrop() {
   if (!collide(current.shape, current.x, current.y + 1)) {
     current.y++;
+    lastMoveRotate = false;
     score += 1;
     updateHUD();
   } else {
@@ -145,8 +238,10 @@ function softDrop() {
 }
 
 function lockPiece() {
+  const tspin = isTSpin();
   merge();
-  clearLines();
+  scoreClear(clearLines(), tspin);
+  updateHUD();
   spawn();
 }
 
@@ -154,6 +249,7 @@ function spawn() {
   current = next;
   next = randomPiece();
   holdUsed = false;
+  lastMoveRotate = false;
   if (collide(current.shape, current.x, current.y)) {
     endGame();
   }
@@ -171,6 +267,7 @@ function holdPiece() {
   } else {
     current = makePiece(hold);
     hold = type;
+    lastMoveRotate = false;
     if (collide(current.shape, current.x, current.y)) endGame();
   }
   holdUsed = true;
@@ -181,6 +278,9 @@ function updateHUD() {
   scoreEl.textContent = score.toLocaleString();
   linesEl.textContent = lines;
   levelEl.textContent = level;
+  comboEl.textContent = combo >= 2 ? `x${combo}` : '—';
+  b2bEl.classList.toggle('active', b2b);
+  soundEl.textContent = muted ? 'OFF' : 'ON';
 }
 
 function drawBlock(context, x, y, colorIndex, size, alpha) {
@@ -232,6 +332,26 @@ function draw() {
   for (let r = 0; r < current.shape.length; r++)
     for (let c = 0; c < current.shape[r].length; c++)
       drawBlock(ctx, current.x + c, current.y + r, current.shape[r][c], BLOCK);
+
+  drawPopups();
+}
+
+// Textos flotantes: suben y se desvanecen
+function drawPopups() {
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.font = 'bold 22px "Courier New", monospace';
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = 'rgba(0,0,0,0.6)';
+  popups.forEach((p, i) => {
+    const k = p.age / POPUP_MS;
+    const y = canvas.height * 0.4 + i * 30 - k * 40;
+    ctx.globalAlpha = 1 - k;
+    ctx.strokeText(p.text, canvas.width / 2, y);
+    ctx.fillStyle = p.color;
+    ctx.fillText(p.text, canvas.width / 2, y);
+  });
+  ctx.restore();
 }
 
 // Dibuja una pieza centrada en una vista previa 4×4 de 30 px
@@ -281,10 +401,12 @@ function loop(ts) {
   const dt = ts - lastTime;
   lastTime = ts;
   dropAccum += dt;
+  updatePopups(dt);
   if (dropAccum >= dropInterval) {
     dropAccum = 0;
     if (!collide(current.shape, current.x, current.y + 1)) {
       current.y++;
+      lastMoveRotate = false;
     } else {
       lockPiece();
       if (gameOver) return;
@@ -306,6 +428,10 @@ function init() {
   lastTime = performance.now();
   hold = null;
   holdUsed = false;
+  combo = 0;
+  b2b = false;
+  lastMoveRotate = false;
+  popups = [];
   next = randomPiece();
   spawn();
   updateHUD();
@@ -316,13 +442,14 @@ function init() {
 
 document.addEventListener('keydown', e => {
   if (e.code === 'KeyP') { togglePause(); return; }
+  if (e.code === 'KeyM') { toggleMute(); return; }
   if (paused || gameOver) return;
   switch (e.code) {
     case 'ArrowLeft':
-      if (!collide(current.shape, current.x - 1, current.y)) current.x--;
+      if (!collide(current.shape, current.x - 1, current.y)) { current.x--; lastMoveRotate = false; }
       break;
     case 'ArrowRight':
-      if (!collide(current.shape, current.x + 1, current.y)) current.x++;
+      if (!collide(current.shape, current.x + 1, current.y)) { current.x++; lastMoveRotate = false; }
       break;
     case 'ArrowDown':
       softDrop();
@@ -363,6 +490,8 @@ themeBtn.addEventListener('click', () => {
   applyTheme(theme);
   themeBtn.blur(); // evita que Espacio vuelva a activar el botón
 });
+
+try { muted = localStorage.getItem(MUTE_KEY) === '1'; } catch (e) {}
 
 let savedTheme = 'dark';
 try { savedTheme = localStorage.getItem(THEME_KEY) || 'dark'; } catch (e) {}
