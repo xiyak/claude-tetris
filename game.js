@@ -47,6 +47,18 @@ const TSPIN_SCORES = [400, 800, 1200, 1600];
 const PERFECT_CLEAR_SCORE = 3000;
 const POPUP_MS = 1200;
 
+// Power-ups: cada POWER_EVERY líneas la siguiente pieza generada lleva uno
+const POWER_EVERY = 5;
+const FREEZE_MS = 5000;
+const POWERS = {
+  bomb:    { name: 'BOMBA',    letter: 'B', color: '#ff7043' },
+  ray:     { name: 'RAYO',     letter: 'R', color: '#fff176' },
+  tint:    { name: 'TINTE',    letter: 'T', color: '#ce93d8' },
+  gravity: { name: 'GRAVEDAD', letter: 'G', color: '#80cbc4' },
+  freeze:  { name: 'CONGELAR', letter: 'C', color: '#81d4fa' },
+};
+const POWER_KEYS = Object.keys(POWERS);
+
 const canvas = document.getElementById('board');
 const ctx = canvas.getContext('2d');
 const nextCanvas = document.getElementById('next-canvas');
@@ -64,6 +76,8 @@ const themeBtn = document.getElementById('theme-toggle');
 const comboEl = document.getElementById('combo');
 const b2bEl = document.getElementById('b2b');
 const soundEl = document.getElementById('sound');
+const powerEl = document.getElementById('power');
+const powerInfoEl = document.getElementById('power-info');
 
 const THEME_KEY = 'tetris-theme';
 const MUTE_KEY = 'tetris-muted';
@@ -72,6 +86,8 @@ let gridColor = '#22222e';
 let board, current, next, hold, holdUsed, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
 // combo: locks consecutivos que limpian líneas; b2b: el último clear fue Tetris o T-spin
 let combo, b2b, lastMoveRotate, popups, rewardPending;
+// holdPower: power-up de la pieza reservada; freezeLeft: ms de caída congelada restantes
+let holdPower, powerPending, nextPowerAt, freezeLeft;
 let muted = false;
 let audioCtx = null;
 
@@ -265,15 +281,80 @@ function softDrop() {
 function lockPiece() {
   const tspin = isTSpin();
   merge();
+  if (current.power) applyPower(current);
   scoreClear(clearLines(), tspin);
+  while (lines >= nextPowerAt) {
+    powerPending = true;
+    nextPowerAt += POWER_EVERY;
+  }
   updateHUD();
   spawn();
+}
+
+// Celda central de la pieza: promedio redondeado de sus celdas ocupadas
+function pieceCenter(piece) {
+  let sx = 0, sy = 0, n = 0;
+  for (let r = 0; r < piece.shape.length; r++)
+    for (let c = 0; c < piece.shape[r].length; c++)
+      if (piece.shape[r][c]) { sx += piece.x + c; sy += piece.y + r; n++; }
+  return { cx: Math.round(sx / n), cy: Math.round(sy / n) };
+}
+
+function clearCell(x, y) {
+  if (x >= 0 && x < COLS && y >= 0 && y < ROWS) board[y][x] = 0;
+}
+
+// Baja todos los bloques de cada columna, eliminando huecos
+function compactColumns() {
+  for (let c = 0; c < COLS; c++) {
+    const blocks = [];
+    for (let r = ROWS - 1; r >= 0; r--) if (board[r][c]) blocks.push(board[r][c]);
+    for (let r = ROWS - 1, i = 0; r >= 0; r--, i++) board[r][c] = blocks[i] || 0;
+  }
+}
+
+// Se aplica tras merge() y antes de clearLines()
+function applyPower(piece) {
+  const { cx, cy } = pieceCenter(piece);
+  switch (piece.power) {
+    case 'bomb':
+      for (let dy = -1; dy <= 1; dy++)
+        for (let dx = -1; dx <= 1; dx++) clearCell(cx + dx, cy + dy);
+      sfx(110, 0.3);
+      break;
+    case 'ray':
+      for (let c = 0; c < COLS; c++) clearCell(c, cy);
+      for (let r = 0; r < ROWS; r++) clearCell(cx, r);
+      sfx(1200, 0.2);
+      break;
+    case 'tint': {
+      const present = [...new Set(board.flat().filter(Boolean))];
+      const color = present[Math.floor(Math.random() * present.length)];
+      board = board.map(row => row.map(v => (v === color ? 0 : v)));
+      compactColumns();
+      sfx(600, 0.2);
+      break;
+    }
+    case 'gravity':
+      compactColumns();
+      sfx(200, 0.25);
+      break;
+    case 'freeze':
+      freezeLeft = FREEZE_MS;
+      sfx(1500, 0.15);
+      break;
+  }
+  addPopup(POWERS[piece.power].name, POWERS[piece.power].color);
 }
 
 function spawn() {
   current = next;
   next = rewardPending ? makePiece(SINGLE) : randomPiece();
   rewardPending = false;
+  if (powerPending) {
+    next.power = POWER_KEYS[Math.floor(Math.random() * POWER_KEYS.length)];
+    powerPending = false;
+  }
   holdUsed = false;
   lastMoveRotate = false;
   if (collide(current.shape, current.x, current.y)) {
@@ -281,18 +362,23 @@ function spawn() {
   }
   drawNext();
   drawHold();
+  updatePowerHUD();
 }
 
 // Guarda la pieza actual en el slot de reserva (una vez por pieza)
 function holdPiece() {
   if (holdUsed) return;
   const type = current.type;
+  const power = current.power;
   if (hold === null) {
     hold = type;
+    holdPower = power;
     spawn();
   } else {
     current = makePiece(hold);
+    current.power = holdPower;
     hold = type;
+    holdPower = power;
     lastMoveRotate = false;
     if (collide(current.shape, current.x, current.y)) endGame();
   }
@@ -307,6 +393,23 @@ function updateHUD() {
   comboEl.textContent = combo >= 2 ? `x${combo}` : '—';
   b2bEl.classList.toggle('active', b2b);
   soundEl.textContent = muted ? 'OFF' : 'ON';
+  updatePowerHUD();
+}
+
+function updatePowerHUD() {
+  if (freezeLeft > 0) {
+    powerEl.textContent = 'CONGELADO';
+    powerInfoEl.textContent = `${Math.ceil(freezeLeft / 1000)} s`;
+  } else if (current && current.power) {
+    powerEl.textContent = POWERS[current.power].name;
+    powerInfoEl.textContent = 'en juego';
+  } else if (next && next.power) {
+    powerEl.textContent = POWERS[next.power].name;
+    powerInfoEl.textContent = 'siguiente pieza';
+  } else {
+    powerEl.textContent = '—';
+    powerInfoEl.textContent = `en ${nextPowerAt - lines} líneas`;
+  }
 }
 
 function drawBlock(context, x, y, colorIndex, size, alpha) {
@@ -358,8 +461,33 @@ function draw() {
   for (let r = 0; r < current.shape.length; r++)
     for (let c = 0; c < current.shape[r].length; c++)
       drawBlock(ctx, current.x + c, current.y + r, current.shape[r][c], BLOCK);
+  drawPowerMarks(ctx, current, current.x, current.y, BLOCK);
 
   drawPopups();
+}
+
+// Borde brillante y letra del power-up sobre cada celda de la pieza
+function drawPowerMarks(context, piece, ox, oy, size, alpha) {
+  if (!piece || !piece.power) return;
+  const pw = POWERS[piece.power];
+  context.save();
+  context.globalAlpha = alpha ?? 1;
+  context.strokeStyle = pw.color;
+  context.fillStyle = '#111';
+  context.lineWidth = 2;
+  context.shadowColor = pw.color;
+  context.shadowBlur = 8;
+  context.textAlign = 'center';
+  context.textBaseline = 'middle';
+  context.font = `bold ${Math.round(size * 0.55)}px "Courier New", monospace`;
+  for (let r = 0; r < piece.shape.length; r++)
+    for (let c = 0; c < piece.shape[r].length; c++) {
+      if (!piece.shape[r][c]) continue;
+      const x = (ox + c) * size, y = (oy + r) * size;
+      context.strokeRect(x + 2, y + 2, size - 4, size - 4);
+      context.fillText(pw.letter, x + size / 2, y + size / 2 + 1);
+    }
+  context.restore();
 }
 
 // Textos flotantes: suben y se desvanecen
@@ -391,6 +519,7 @@ function drawPreview(context, piece, alpha) {
   for (let r = 0; r < shape.length; r++)
     for (let c = 0; c < shape[r].length; c++)
       drawBlock(context, offX + c, offY + r, shape[r][c], NB, alpha);
+  drawPowerMarks(context, piece, offX, offY, NB, alpha);
 }
 
 function drawNext() {
@@ -398,7 +527,9 @@ function drawNext() {
 }
 
 function drawHold() {
-  drawPreview(holdCtx, hold === null ? null : makePiece(hold), holdUsed ? 0.3 : 1);
+  const piece = hold === null ? null : makePiece(hold);
+  if (piece) piece.power = holdPower;
+  drawPreview(holdCtx, piece, holdUsed ? 0.3 : 1);
 }
 
 function endGame() {
@@ -426,7 +557,12 @@ function togglePause() {
 function loop(ts) {
   const dt = ts - lastTime;
   lastTime = ts;
-  dropAccum += dt;
+  if (freezeLeft > 0) {
+    freezeLeft = Math.max(0, freezeLeft - dt);
+    updatePowerHUD();
+  } else {
+    dropAccum += dt;
+  }
   updatePopups(dt);
   if (dropAccum >= dropInterval) {
     dropAccum = 0;
@@ -453,7 +589,11 @@ function init() {
   dropAccum = 0;
   lastTime = performance.now();
   hold = null;
+  holdPower = undefined;
   holdUsed = false;
+  powerPending = false;
+  nextPowerAt = POWER_EVERY;
+  freezeLeft = 0;
   combo = 0;
   b2b = false;
   rewardPending = false;

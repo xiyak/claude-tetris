@@ -43,6 +43,12 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Hold** (reservar pieza): guarda la pieza actual para usarla más tarde, una vez por pieza.
 - **Sistema de puntuación** clásico de Tetris (100 / 300 / 500 / 800 multiplicado por nivel).
 - **Combos y bonus**: combo encadenado (x2, x3…), T-spin, Back-to-Back (B2B) y Perfect Clear, con textos flotantes y sonido sintetizado.
+- **Power-ups**: cada 5 líneas la siguiente pieza trae un efecto especial, marcado con su letra y borde brillante:
+  - **B** Bomba: destruye un área 3×3 alrededor del centro de la pieza.
+  - **R** Rayo: limpia la fila y la columna del centro de la pieza.
+  - **T** Tinte: elimina todos los bloques de un color al azar y compacta el tablero.
+  - **G** Gravedad: compacta los huecos de cada columna.
+  - **C** Congelar: detiene la caída automática durante 5 s.
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
 - **Pausa** y **Game Over** con opción de reinicio.
 
@@ -128,6 +134,7 @@ Contiene toda la lógica del juego. A grandes rasgos:
   - **B2B**: un Tetris o T-spin con líneas tras otro igual vale ×1.5.
   - **Perfect Clear**: dejar el tablero vacío suma `3000 × nivel`.
   - Efectos: textos flotantes en el tablero (`popups`) y pitidos con WebAudio (`sfx`), silenciables con `M` (preferencia en `localStorage`).
+- **Power-ups** (`applyPower`): `lockPiece()` activa `powerPending` cada `POWER_EVERY` líneas y `spawn()` asigna un power-up al azar a la nueva siguiente pieza (`piece.power`). Al asentarse, el efecto se aplica tras `merge()` y antes de `clearLines()`. Bomba y rayo usan `pieceCenter()`; tinte y gravedad usan `compactColumns()`; congelar descuenta `freezeLeft` en el loop en lugar de acumular `dropAccum`. El hold conserva el power-up (`holdPower`).
 - **Nivel y velocidad**: el nivel sube cada 10 líneas; la velocidad de caída se calcula como `max(100, 1000 − (level − 1) × 90)` milisegundos.
 - **Hold** (`holdPiece`): guarda el tipo de la pieza actual en `hold`; si ya había una, las intercambia. `holdUsed` lo bloquea hasta que la pieza se asienta (`spawn` lo libera) y atenúa la vista previa.
 - **Ghost piece** (`ghostY`): proyecta la posición final de la pieza actual hacia abajo y la dibuja con `globalAlpha = 0.2`.
