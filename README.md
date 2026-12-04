@@ -41,6 +41,7 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Vista previa** de la siguiente pieza.
 - **Hold** (reservar pieza): guarda la pieza actual para usarla más tarde, una vez por pieza.
 - **Sistema de puntuación** clásico de Tetris (100 / 300 / 500 / 800 multiplicado por nivel).
+- **Combos y bonus**: combo encadenado (x2, x3…), T-spin, Back-to-Back (B2B) y Perfect Clear, con textos flotantes y sonido sintetizado.
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
 - **Pausa** y **Game Over** con opción de reinicio.
 
@@ -86,6 +87,7 @@ Después abre `http://localhost:8000` en el navegador.
 | `↓`       | Soft drop (bajar más rápido)      |
 | `Espacio` | Hard drop (caída instantánea)     |
 | `C` o `Shift` | Reservar pieza (hold)         |
+| `M`       | Activar / silenciar sonido        |
 | `P`       | Pausar / reanudar                 |
 
 ---
@@ -117,7 +119,13 @@ Contiene toda la lógica del juego. A grandes rasgos:
 - **Wall kicks** (`tryRotate`): si la rotación choca, intenta desplazar la pieza ±1 y ±2 columnas antes de descartar el giro.
 - **Game loop** (`loop`): basado en `requestAnimationFrame`, acumula el tiempo transcurrido y baja la pieza una fila cuando se supera `dropInterval`.
 - **Limpieza de líneas** (`clearLines`): recorre el tablero de abajo hacia arriba; cada fila completa se elimina y se inserta una vacía en la cima.
-- **Puntuación**: usa la tabla clásica `[0, 100, 300, 500, 800]` multiplicada por el nivel actual; el hard drop suma 2 puntos por celda recorrida y el soft drop 1 punto por fila.
+- **Puntuación**: usa la tabla clásica `[0, 100, 300, 500, 800]` multiplicada por el nivel actual (y por los bonus de combo); el hard drop suma 2 puntos por celda recorrida y el soft drop 1 punto por fila.
+- **Combos y bonus** (`scoreClear`):
+  - **Combo**: cada asentamiento seguido que limpia líneas suma 1 a `combo`; la puntuación de líneas se multiplica por `combo` (x2, x3…). Si una pieza no limpia, vuelve a 0.
+  - **T-spin** (`isTSpin`): pieza T cuya última acción fue una rotación y con 3 o más esquinas de su caja 3×3 ocupadas. Tabla `[400, 800, 1200, 1600]` × nivel.
+  - **B2B**: un Tetris o T-spin con líneas tras otro igual vale ×1.5.
+  - **Perfect Clear**: dejar el tablero vacío suma `3000 × nivel`.
+  - Efectos: textos flotantes en el tablero (`popups`) y pitidos con WebAudio (`sfx`), silenciables con `M` (preferencia en `localStorage`).
 - **Nivel y velocidad**: el nivel sube cada 10 líneas; la velocidad de caída se calcula como `max(100, 1000 − (level − 1) × 90)` milisegundos.
 - **Hold** (`holdPiece`): guarda el tipo de la pieza actual en `hold`; si ya había una, las intercambia. `holdUsed` lo bloquea hasta que la pieza se asienta (`spawn` lo libera) y atenúa la vista previa.
 - **Ghost piece** (`ghostY`): proyecta la posición final de la pieza actual hacia abajo y la dibuja con `globalAlpha = 0.2`.

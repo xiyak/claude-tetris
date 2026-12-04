@@ -127,6 +127,24 @@ body {
   width: 160px;
 }
 
+.badge {
+  align-self: flex-start;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--label);
+  opacity: 0.35;
+}
+
+.badge.active {
+  color: #ffd54f;
+  border-color: #ffd54f;
+  opacity: 1;
+}
+
 /* ---- Controles ---- */
 .controls ul {
   list-style: none;
