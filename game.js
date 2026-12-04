@@ -13,6 +13,11 @@ const COLORS = [
   '#e57373', // Z - red
   '#90caf9', // J - pale blue
   '#ffb74d', // L - orange
+  '#f06292', // + - pink
+  '#4db6ac', // U - teal
+  '#dce775', // Y - lime
+  '#b0bec5', // 1×1 - silver (recompensa)
+  '#a1887f', // 3×3 hueca - brown (reto)
 ];
 
 const PIECES = [
@@ -24,7 +29,18 @@ const PIECES = [
   [[5,5,0],[0,5,5],[0,0,0]],                  // Z
   [[6,0,0],[6,6,6],[0,0,0]],                  // J
   [[0,0,7],[7,7,7],[0,0,0]],                  // L
+  [[0,8,0],[8,8,8],[0,8,0]],                  // + (pentominó)
+  [[9,0,9],[9,9,9],[0,0,0]],                  // U (pentominó)
+  [[0,0,0,0],[10,10,10,10],[0,10,0,0],[0,0,0,0]], // Y (pentominó)
+  [[11]],                                     // 1×1 (solo como recompensa tras un Tetris)
+  [[12,12,12],[12,0,12],[12,12,12]],          // 3×3 hueca (reto)
 ];
+
+const PENTOMINOS = [8, 9, 10];
+const SINGLE = 11;
+const HOLLOW = 12;
+const PENTOMINO_CHANCE = 0.10;
+const HOLLOW_CHANCE = 0.02;
 
 const LINE_SCORES = [0, 100, 300, 500, 800];
 const TSPIN_SCORES = [400, 800, 1200, 1600];
@@ -55,7 +71,7 @@ let gridColor = '#22222e';
 
 let board, current, next, hold, holdUsed, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
 // combo: locks consecutivos que limpian líneas; b2b: el último clear fue Tetris o T-spin
-let combo, b2b, lastMoveRotate, popups;
+let combo, b2b, lastMoveRotate, popups, rewardPending;
 let muted = false;
 let audioCtx = null;
 
@@ -68,7 +84,13 @@ function makePiece(type) {
   return { type, shape, x: Math.floor(COLS / 2) - Math.floor(shape[0].length / 2), y: 0 };
 }
 
+// Sorteo ponderado: hueca ~2 %, pentominós ~10 %, estándar el resto.
+// La 1×1 nunca sale al azar: se entrega como recompensa (rewardPending).
 function randomPiece() {
+  const r = Math.random();
+  if (r < HOLLOW_CHANCE) return makePiece(HOLLOW);
+  if (r < HOLLOW_CHANCE + PENTOMINO_CHANCE)
+    return makePiece(PENTOMINOS[Math.floor(Math.random() * PENTOMINOS.length)]);
   return makePiece(Math.floor(Math.random() * 7) + 1);
 }
 
@@ -164,7 +186,10 @@ function scoreClear(cleared, tspin) {
   score += Math.round(base * level * Math.max(1, combo));
 
   if (tspin) addPopup(`T-SPIN ${['', 'SINGLE', 'DOUBLE', 'TRIPLE'][cleared]}`, COLORS[3]);
-  else if (cleared === 4) addPopup('TETRIS', COLORS[1]);
+  else if (cleared === 4) {
+    addPopup('TETRIS', COLORS[1]);
+    rewardPending = true;
+  }
   if (combo >= 2) addPopup(`COMBO x${combo}`, '#ff8a65');
 
   // el tono sube con el combo
@@ -247,7 +272,8 @@ function lockPiece() {
 
 function spawn() {
   current = next;
-  next = randomPiece();
+  next = rewardPending ? makePiece(SINGLE) : randomPiece();
+  rewardPending = false;
   holdUsed = false;
   lastMoveRotate = false;
   if (collide(current.shape, current.x, current.y)) {
@@ -430,6 +456,7 @@ function init() {
   holdUsed = false;
   combo = 0;
   b2b = false;
+  rewardPending = false;
   lastMoveRotate = false;
   popups = [];
   next = randomPiece();
