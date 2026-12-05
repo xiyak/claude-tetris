@@ -91,7 +91,7 @@ body {
   width: 160px;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 16px;
   padding-top: 4px;
 }
 
@@ -121,6 +121,15 @@ body {
   border: 1px solid var(--border);
   background: var(--surface);
   border-radius: 4px;
+}
+
+.stats-row {
+  display: flex;
+  gap: 12px;
+}
+
+.stats-row .panel-section {
+  flex: 1;
 }
 
 .panel-left {
@@ -330,6 +339,9 @@ kbd {
 
 /* ---- Toggle de tema ---- */
 .theme-toggle {
+  position: absolute;
+  top: 6px;
+  right: 0;
   background: var(--surface);
   color: var(--text);
   border: 1px solid var(--border);
