@@ -55,6 +55,13 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
   3. Ralentizar la caída durante 10 s.
   4. Deshacer la última colocación.
   5. Hold extra: permite reservar otra vez en el mismo turno.
+- **Modos de juego**: al cargar y al terminar una partida se elige el modo (`1`–`6` o clic; `Enter` repite el mismo):
+  1. **Clásico**: sin objetivo.
+  2. **Sprint 40**: 40 líneas en 2 minutos.
+  3. **Basura**: sobrevive 2 minutos mientras sube una fila de basura cada 10 s.
+  4. **Bloques fijos**: elimina todas las piedras precolocadas.
+  5. **Invisible**: las piezas se ocultan al asentarse; 20 líneas.
+  6. **Rotación inversa**: desde el nivel 3 la rotación es antihoraria; 30 líneas.
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
 - **Pausa** y **Game Over** con opción de reinicio.
 
@@ -101,6 +108,7 @@ Después abre `http://localhost:8000` en el navegador.
 | `Espacio` | Hard drop (caída instantánea)     |
 | `C` o `Shift` | Reservar pieza (hold)         |
 | `E`       | Menú de habilidad (barra llena)   |
+| `1`–`6` / `Enter` | Elegir modo / repetir modo (en el selector) |
 | `M`       | Activar / silenciar sonido        |
 | `P`       | Pausar / reanudar                 |
 
@@ -143,6 +151,7 @@ Contiene toda la lógica del juego. A grandes rasgos:
   - Efectos: textos flotantes en el tablero (`popups`) y pitidos con WebAudio (`sfx`), silenciables con `M` (preferencia en `localStorage`).
 - **Power-ups** (`applyPower`): `lockPiece()` activa `powerPending` cada `POWER_EVERY` líneas y `spawn()` asigna un power-up al azar a la nueva siguiente pieza (`piece.power`). Al asentarse, el efecto se aplica tras `merge()` y antes de `clearLines()`. Bomba y rayo usan `pieceCenter()`; tinte y gravedad usan `compactColumns()`; congelar descuenta `freezeLeft` en el loop en lugar de acumular `dropAccum`. El hold conserva el power-up (`holdPower`).
 - **Habilidades** (`useAbility`): `energy` sube en `scoreClear()`. `E` abre el menú (detiene el loop, `menuOpen`). La cola `upcoming` guarda 4 piezas tras `next` y se muestra mientras dure `previewLeft`. `slowLeft` duplica el intervalo de caída sin tocar `dropInterval`. Antes de cada asentamiento `lockPiece()` guarda un `snapshot` (un solo nivel de deshacer).
+- **Modos** (`MODES`): cada modo declara su objetivo (`goalLines`, `timeLimit`, `survive`, `garbageEvery`, `stones`, `invisible`, `reverseFromLevel`). `modeTick()` cuenta el tiempo y sube basura; `checkModeEnd()` decide victoria o derrota cada frame. Piedras y basura usan la celda `STONE` (13), que no es una pieza. La barra bajo el título (`updateModeHUD`) muestra el progreso.
 - **Nivel y velocidad**: el nivel sube cada 10 líneas; la velocidad de caída se calcula como `max(100, 1000 − (level − 1) × 90)` milisegundos.
 - **Hold** (`holdPiece`): guarda el tipo de la pieza actual en `hold`; si ya había una, las intercambia. `holdUsed` lo bloquea hasta que la pieza se asienta (`spawn` lo libera) y atenúa la vista previa.
 - **Ghost piece** (`ghostY`): proyecta la posición final de la pieza actual hacia abajo y la dibuja con `globalAlpha = 0.2`.

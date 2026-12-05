@@ -15,6 +15,7 @@
 <body>
   <div class="wrapper">
     <h1 class="game-title">TETRIS</h1>
+    <p id="mode-bar" class="mode-bar"></p>
 
     <div class="game-container">
       <aside class="panel panel-left">
@@ -99,7 +100,8 @@
             <li data-name="DESHACER"><kbd>4</kbd> Deshacer última colocación</li>
             <li data-name="HOLD EXTRA"><kbd>5</kbd> Reservar otra vez (hold extra)</li>
           </ol>
-          <button id="restart-btn">Reiniciar</button>
+          <button id="restart-btn">Reiniciar (Enter)</button>
+          <div id="mode-menu" class="mode-menu hidden"></div>
         </div>
       </div>
     </div>
