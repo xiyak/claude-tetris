@@ -49,6 +49,12 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
   - **T** Tinte: elimina todos los bloques de un color al azar y compacta el tablero.
   - **G** Gravedad: compacta los huecos de cada columna.
   - **C** Congelar: detiene la caída automática durante 5 s.
+- **Habilidades cargables**: la barra de energía se llena limpiando líneas (+10 por línea, más con combo). Llena, `E` abre un menú para elegir una habilidad (`1`–`5`, `Esc` cancela):
+  1. Ver las siguientes 5 piezas durante 30 s.
+  2. Intercambiar la pieza actual por otra.
+  3. Ralentizar la caída durante 10 s.
+  4. Deshacer la última colocación.
+  5. Hold extra: permite reservar otra vez en el mismo turno.
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
 - **Pausa** y **Game Over** con opción de reinicio.
 
@@ -94,6 +100,7 @@ Después abre `http://localhost:8000` en el navegador.
 | `↓`       | Soft drop (bajar más rápido)      |
 | `Espacio` | Hard drop (caída instantánea)     |
 | `C` o `Shift` | Reservar pieza (hold)         |
+| `E`       | Menú de habilidad (barra llena)   |
 | `M`       | Activar / silenciar sonido        |
 | `P`       | Pausar / reanudar                 |
 
@@ -135,6 +142,7 @@ Contiene toda la lógica del juego. A grandes rasgos:
   - **Perfect Clear**: dejar el tablero vacío suma `3000 × nivel`.
   - Efectos: textos flotantes en el tablero (`popups`) y pitidos con WebAudio (`sfx`), silenciables con `M` (preferencia en `localStorage`).
 - **Power-ups** (`applyPower`): `lockPiece()` activa `powerPending` cada `POWER_EVERY` líneas y `spawn()` asigna un power-up al azar a la nueva siguiente pieza (`piece.power`). Al asentarse, el efecto se aplica tras `merge()` y antes de `clearLines()`. Bomba y rayo usan `pieceCenter()`; tinte y gravedad usan `compactColumns()`; congelar descuenta `freezeLeft` en el loop en lugar de acumular `dropAccum`. El hold conserva el power-up (`holdPower`).
+- **Habilidades** (`useAbility`): `energy` sube en `scoreClear()`. `E` abre el menú (detiene el loop, `menuOpen`). La cola `upcoming` guarda 4 piezas tras `next` y se muestra mientras dure `previewLeft`. `slowLeft` duplica el intervalo de caída sin tocar `dropInterval`. Antes de cada asentamiento `lockPiece()` guarda un `snapshot` (un solo nivel de deshacer).
 - **Nivel y velocidad**: el nivel sube cada 10 líneas; la velocidad de caída se calcula como `max(100, 1000 − (level − 1) × 90)` milisegundos.
 - **Hold** (`holdPiece`): guarda el tipo de la pieza actual en `hold`; si ya había una, las intercambia. `holdUsed` lo bloquea hasta que la pieza se asienta (`spawn` lo libera) y atenúa la vista previa.
 - **Ghost piece** (`ghostY`): proyecta la posición final de la pieza actual hacia abajo y la dibuja con `globalAlpha = 0.2`.

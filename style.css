@@ -136,6 +136,42 @@ body {
   color: var(--label);
 }
 
+.energy-bar {
+  height: 10px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.energy-fill {
+  height: 100%;
+  width: 0;
+  background: var(--accent);
+  transition: width 0.2s;
+}
+
+.energy-fill.full {
+  background: #ffd54f;
+  box-shadow: 0 0 8px #ffd54f;
+}
+
+.panel-section.hidden,
+#restart-btn.hidden,
+.ability-menu.hidden {
+  display: none;
+}
+
+.ability-menu {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: left;
+  font-size: 13px;
+  color: var(--text);
+}
+
 .badge {
   align-self: flex-start;
   font-size: 11px;
