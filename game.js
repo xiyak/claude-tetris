@@ -59,6 +59,14 @@ const POWERS = {
 };
 const POWER_KEYS = Object.keys(POWERS);
 
+// Habilidades: se activan con la barra de energía llena (tecla E)
+const ENERGY_MAX = 100;
+const ENERGY_PER_LINE = 10;
+const QUEUE_SIZE = 4;        // piezas tras NEXT: NEXT + 4 = 5 visibles con la habilidad
+const PREVIEW_MS = 30000;
+const SLOW_MS = 10000;
+const ABILITIES = ['preview', 'swap', 'slow', 'undo', 'hold'];
+
 const canvas = document.getElementById('board');
 const ctx = canvas.getContext('2d');
 const nextCanvas = document.getElementById('next-canvas');
@@ -78,6 +86,12 @@ const b2bEl = document.getElementById('b2b');
 const soundEl = document.getElementById('sound');
 const powerEl = document.getElementById('power');
 const powerInfoEl = document.getElementById('power-info');
+const energyFillEl = document.getElementById('energy-fill');
+const energyInfoEl = document.getElementById('energy-info');
+const queueSection = document.getElementById('queue-section');
+const queueCanvas = document.getElementById('queue-canvas');
+const queueCtx = queueCanvas.getContext('2d');
+const abilityMenu = document.getElementById('ability-menu');
 
 const THEME_KEY = 'tetris-theme';
 const MUTE_KEY = 'tetris-muted';
@@ -88,6 +102,8 @@ let board, current, next, hold, holdUsed, score, lines, level, paused, gameOver,
 let combo, b2b, lastMoveRotate, popups, rewardPending;
 // holdPower: power-up de la pieza reservada; freezeLeft: ms de caída congelada restantes
 let holdPower, powerPending, nextPowerAt, freezeLeft;
+// upcoming: piezas tras next; snapshot: estado previo al último lock (para deshacer)
+let energy, upcoming, previewLeft, slowLeft, snapshot, menuOpen;
 let muted = false;
 let audioCtx = null;
 
@@ -192,6 +208,7 @@ function scoreClear(cleared, tspin) {
     return;
   }
   combo++;
+  energy = Math.min(ENERGY_MAX, energy + cleared * ENERGY_PER_LINE + Math.max(0, combo - 1) * 5);
   let base = tspin ? TSPIN_SCORES[cleared] : LINE_SCORES[cleared];
   const difficult = cleared === 4 || tspin;
   if (difficult && b2b) {
@@ -262,9 +279,9 @@ function ghostY() {
 function hardDrop() {
   const gy = ghostY();
   if (gy > current.y) lastMoveRotate = false;
-  score += (gy - current.y) * 2;
+  const dropScore = (gy - current.y) * 2;
   current.y = gy;
-  lockPiece();
+  lockPiece(dropScore);
 }
 
 function softDrop() {
@@ -278,7 +295,10 @@ function softDrop() {
   }
 }
 
-function lockPiece() {
+// dropScore: puntos del hard drop, sumados tras el snapshot para que deshacer los revierta
+function lockPiece(dropScore = 0) {
+  snapshot = takeSnapshot();
+  score += dropScore;
   const tspin = isTSpin();
   merge();
   if (current.power) applyPower(current);
@@ -349,7 +369,12 @@ function applyPower(piece) {
 
 function spawn() {
   current = next;
-  next = rewardPending ? makePiece(SINGLE) : randomPiece();
+  if (rewardPending) {
+    next = makePiece(SINGLE); // la recompensa se cuela delante de la cola
+  } else {
+    next = upcoming.shift();
+    upcoming.push(randomPiece());
+  }
   rewardPending = false;
   if (powerPending) {
     next.power = POWER_KEYS[Math.floor(Math.random() * POWER_KEYS.length)];
@@ -362,6 +387,7 @@ function spawn() {
   }
   drawNext();
   drawHold();
+  drawQueue();
   updatePowerHUD();
 }
 
@@ -394,6 +420,18 @@ function updateHUD() {
   b2bEl.classList.toggle('active', b2b);
   soundEl.textContent = muted ? 'OFF' : 'ON';
   updatePowerHUD();
+  updateEnergyHUD();
+}
+
+function updateEnergyHUD() {
+  energyFillEl.style.width = `${(energy / ENERGY_MAX) * 100}%`;
+  energyFillEl.classList.toggle('full', energy >= ENERGY_MAX);
+  const status = [];
+  if (previewLeft > 0) status.push(`VER 5: ${Math.ceil(previewLeft / 1000)} s`);
+  if (slowLeft > 0) status.push(`LENTO: ${Math.ceil(slowLeft / 1000)} s`);
+  if (!status.length) status.push(energy >= ENERGY_MAX ? 'Pulsa E' : `${energy}%`);
+  energyInfoEl.textContent = status.join(' · ');
+  queueSection.classList.toggle('hidden', !(previewLeft > 0));
 }
 
 function updatePowerHUD() {
@@ -532,6 +570,112 @@ function drawHold() {
   drawPreview(holdCtx, piece, holdUsed ? 0.3 : 1);
 }
 
+// Las 4 piezas tras NEXT en una tira de minivistas 4×4 (celdas de 10 px)
+function drawQueue() {
+  const QB = 10;
+  queueCtx.clearRect(0, 0, queueCanvas.width, queueCanvas.height);
+  if (!(previewLeft > 0)) return;
+  upcoming.forEach((piece, i) => {
+    const qx = i * 4, qy = 0;
+    const shape = piece.shape;
+    const offX = qx + Math.floor((4 - shape[0].length) / 2);
+    const offY = qy + Math.floor((4 - shape.length) / 2);
+    for (let r = 0; r < shape.length; r++)
+      for (let c = 0; c < shape[r].length; c++)
+        drawBlock(queueCtx, offX + c, offY + r, shape[r][c], QB);
+  });
+}
+
+// ---- Habilidades ----
+function clonePiece(p) {
+  return p && { ...p, shape: p.shape.map(row => [...row]) };
+}
+
+function takeSnapshot() {
+  return {
+    board: board.map(row => [...row]),
+    current: makePiece(current.type), power: current.power,
+    next: clonePiece(next), upcoming: upcoming.map(clonePiece),
+    hold, holdPower, score, lines, level, dropInterval, combo, b2b,
+    rewardPending, powerPending, nextPowerAt,
+  };
+}
+
+function openAbilityMenu() {
+  if (energy < ENERGY_MAX) return;
+  menuOpen = true;
+  cancelAnimationFrame(animId);
+  overlayTitle.textContent = 'HABILIDAD';
+  overlayScore.textContent = 'Elige 1–5 · Esc para cancelar';
+  abilityMenu.classList.remove('hidden');
+  restartBtn.classList.add('hidden');
+  overlay.classList.remove('hidden');
+}
+
+function closeAbilityMenu() {
+  menuOpen = false;
+  abilityMenu.classList.add('hidden');
+  restartBtn.classList.remove('hidden');
+  resume();
+}
+
+// Devuelve true si la habilidad se aplicó (y gasta la energía)
+function useAbility(name) {
+  switch (name) {
+    case 'preview':
+      previewLeft = PREVIEW_MS;
+      drawQueue();
+      break;
+    case 'swap': {
+      const options = [];
+      for (let t = 1; t < PIECES.length; t++) if (t !== current.type && t !== SINGLE) options.push(t);
+      options.sort(() => Math.random() - 0.5);
+      const fit = options.map(t => ({ ...makePiece(t), x: current.x, y: current.y, power: current.power }))
+        .find(p => !collide(p.shape, p.x, p.y));
+      if (!fit) return false;
+      current = fit;
+      lastMoveRotate = false;
+      break;
+    }
+    case 'slow':
+      slowLeft = SLOW_MS;
+      break;
+    case 'undo': {
+      if (!snapshot) return false;
+      const s = snapshot;
+      board = s.board; current = s.current; current.power = s.power;
+      next = s.next; upcoming = s.upcoming; hold = s.hold; holdPower = s.holdPower;
+      score = s.score; lines = s.lines; level = s.level; dropInterval = s.dropInterval;
+      combo = s.combo; b2b = s.b2b; rewardPending = s.rewardPending;
+      powerPending = s.powerPending; nextPowerAt = s.nextPowerAt;
+      holdUsed = false;
+      snapshot = null; // solo un nivel de deshacer
+      drawNext(); drawQueue();
+      break;
+    }
+    case 'hold':
+      if (!holdUsed) return false;
+      holdUsed = false;
+      break;
+  }
+  drawHold();
+  return true;
+}
+
+function chooseAbility(i) {
+  const name = ABILITIES[i];
+  if (!name) return;
+  if (useAbility(name)) {
+    energy = 0;
+    addPopup(abilityMenu.children[i].dataset.name, '#90caf9');
+    sfx(880, 0.1); sfx(1320, 0.12, 0.08);
+  } else {
+    addPopup('NO DISPONIBLE', '#e57373');
+  }
+  closeAbilityMenu();
+  updateHUD();
+}
+
 function endGame() {
   gameOver = true;
   cancelAnimationFrame(animId);
@@ -540,12 +684,19 @@ function endGame() {
   overlay.classList.remove('hidden');
 }
 
+// Reanuda el loop tras pausa o menú de habilidades
+function resume() {
+  overlay.classList.add('hidden');
+  lastTime = performance.now();
+  cancelAnimationFrame(animId);
+  animId = requestAnimationFrame(loop);
+}
+
 function togglePause() {
-  if (gameOver) return;
+  if (gameOver || menuOpen) return;
   paused = !paused;
   if (!paused) {
-    lastTime = performance.now();
-    loop(lastTime);
+    resume();
   } else {
     cancelAnimationFrame(animId);
     overlayTitle.textContent = 'PAUSA';
@@ -563,8 +714,15 @@ function loop(ts) {
   } else {
     dropAccum += dt;
   }
+  if (previewLeft > 0 || slowLeft > 0) {
+    const hadPreview = previewLeft > 0;
+    previewLeft = Math.max(0, previewLeft - dt);
+    slowLeft = Math.max(0, slowLeft - dt);
+    if (hadPreview && !previewLeft) drawQueue();
+    updateEnergyHUD();
+  }
   updatePopups(dt);
-  if (dropAccum >= dropInterval) {
+  if (dropAccum >= (slowLeft > 0 ? dropInterval * 2 : dropInterval)) {
     dropAccum = 0;
     if (!collide(current.shape, current.x, current.y + 1)) {
       current.y++;
@@ -594,6 +752,14 @@ function init() {
   powerPending = false;
   nextPowerAt = POWER_EVERY;
   freezeLeft = 0;
+  energy = 0;
+  previewLeft = 0;
+  slowLeft = 0;
+  snapshot = null;
+  menuOpen = false;
+  abilityMenu.classList.add('hidden');
+  restartBtn.classList.remove('hidden');
+  upcoming = Array.from({ length: QUEUE_SIZE }, randomPiece);
   combo = 0;
   b2b = false;
   rewardPending = false;
@@ -608,6 +774,11 @@ function init() {
 }
 
 document.addEventListener('keydown', e => {
+  if (menuOpen) {
+    if (e.code === 'Escape') closeAbilityMenu();
+    else if (/^Digit[1-5]$/.test(e.code)) chooseAbility(Number(e.code.slice(5)) - 1);
+    return;
+  }
   if (e.code === 'KeyP') { togglePause(); return; }
   if (e.code === 'KeyM') { toggleMute(); return; }
   if (paused || gameOver) return;
@@ -629,6 +800,9 @@ document.addEventListener('keydown', e => {
       e.preventDefault();
       hardDrop();
       break;
+    case 'KeyE':
+      openAbilityMenu();
+      break;
     case 'KeyC':
     case 'ShiftLeft':
     case 'ShiftRight':
@@ -648,7 +822,7 @@ function applyTheme(theme) {
   themeBtn.textContent = light ? '☾ Tema oscuro' : '☀ Tema claro';
   gridColor = getComputedStyle(document.documentElement).getPropertyValue('--grid').trim();
   // El loop se detiene en pausa/game over: redibujar a mano
-  if (current) { draw(); drawNext(); drawHold(); }
+  if (current) { draw(); drawNext(); drawHold(); drawQueue(); }
 }
 
 themeBtn.addEventListener('click', () => {

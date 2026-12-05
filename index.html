@@ -33,6 +33,15 @@
           <span class="sub" id="power-info"></span>
         </div>
         <div class="panel-section">
+          <span class="label">ENERGÍA</span>
+          <div class="energy-bar"><div id="energy-fill" class="energy-fill"></div></div>
+          <span class="sub" id="energy-info">0%</span>
+        </div>
+        <div class="panel-section hidden" id="queue-section">
+          <span class="label">COLA</span>
+          <canvas id="queue-canvas" class="preview-canvas" width="160" height="40"></canvas>
+        </div>
+        <div class="panel-section">
           <span class="label">SONIDO</span>
           <span class="value" id="sound">ON</span>
         </div>
@@ -67,6 +76,7 @@
             <li><kbd>↓</kbd> bajar</li>
             <li><kbd>Space</kbd> caída</li>
             <li><kbd>C</kbd> reservar</li>
+            <li><kbd>E</kbd> habilidad</li>
             <li><kbd>M</kbd> sonido</li>
             <li><kbd>P</kbd> pausa</li>
           </ul>
@@ -82,6 +92,13 @@
         <div class="overlay-box">
           <p id="overlay-title">GAME OVER</p>
           <p id="overlay-score"></p>
+          <ol id="ability-menu" class="ability-menu hidden">
+            <li data-name="VER 5"><kbd>1</kbd> Ver siguientes 5 piezas (30 s)</li>
+            <li data-name="INTERCAMBIO"><kbd>2</kbd> Intercambiar pieza actual</li>
+            <li data-name="LENTO"><kbd>3</kbd> Ralentizar caída (10 s)</li>
+            <li data-name="DESHACER"><kbd>4</kbd> Deshacer última colocación</li>
+            <li data-name="HOLD EXTRA"><kbd>5</kbd> Reservar otra vez (hold extra)</li>
+          </ol>
           <button id="restart-btn">Reiniciar</button>
         </div>
       </div>
