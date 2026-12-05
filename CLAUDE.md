@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Vanilla JS Tetris on HTML5 Canvas. No dependencies, no `package.json`, no build, no linter, no test suite. UI text and README are in Spanish.
+Vanilla JS Tetris on HTML5 Canvas. The game has no dependencies, no build and no linter; `package.json` exists only for the Playwright test suite. UI text, README and test names are in Spanish.
 
 ## Run
 
@@ -13,7 +13,17 @@ xdg-open index.html            # works from file:// (no modules, no fetch)
 python3 -m http.server 8000    # optional, then open http://localhost:8000
 ```
 
-There are no automated tests. Merging to `main` deploys to GitHub Pages (https://xiyak.github.io/claude-tetris/), where the user tests the game. For your own checks, drive headless Chrome against `file://…/index.html`; do not leave a local server running.
+Merging to `main` deploys to GitHub Pages (https://xiyak.github.io/claude-tetris/), where the user tests the game. Do not leave a local server running.
+
+## Tests
+
+```bash
+npm install && npx playwright install chromium   # first time (Node version in .nvmrc)
+npm test                                         # all specs
+npx playwright test tests/modes.spec.js -g sprint  # one file / one test
+```
+
+Specs in `tests/*.spec.js` load `index.html` via `file://` and drive the game through `page.evaluate()`, which can read and assign the game's global `let` variables and call its functions directly. `tests/fixtures.js` (import `test`/`expect` from it, not from `@playwright/test`) seeds `Math.random`, fails the test on any page error, and adds `window.T` helpers: `T.fresh(mode)` = `init()` with the loop stopped, `T.tick(ms)` = run one `loop()` frame as if `ms` passed (then cancel the next frame), `T.key(code)`, `T.row(holes, v)`, `T.count()`, `T.texts()` (popup texts). Prefer `T.tick()` over real sleeps. Note that `clearLines()` recomputes `level` from `lines`, so set `lines` when a test needs a given level. Add or update specs with every gameplay change; CI (`tests.yml`) runs them on each PR.
 
 ## Architecture
 
@@ -46,4 +56,4 @@ Key points in `game.js`:
 
 ## Workflow
 
-Each change goes on a `feature_<nombre>` branch from an up-to-date `main` → commit, push, `gh pr create` → wait for `claude-code-review.yml` to pass → `gh pr merge --merge` (GitHub does not allow approving your own PR) → wait for the `pages build and deployment` run on `main` → `git checkout main && git pull`, `git branch -d <branch>`, `git fetch --prune` (the remote branch is deleted automatically by `deleteBranchOnMerge`).
+Each change goes on a `feature_<nombre>` branch from an up-to-date `main` → commit, push, `gh pr create` → wait for `claude-code-review.yml` and `tests.yml` to pass → `gh pr merge --merge` (GitHub does not allow approving your own PR) → wait for the `pages build and deployment` run on `main` → `git checkout main && git pull`, `git branch -d <branch>`, `git fetch --prune` (the remote branch is deleted automatically by `deleteBranchOnMerge`).
