@@ -172,6 +172,63 @@ body {
   color: var(--text);
 }
 
+.mode-bar {
+  text-align: center;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 13px;
+  color: var(--label);
+  margin: -8px 0 12px;
+  min-height: 16px;
+}
+
+.mode-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 260px;
+}
+
+.mode-menu.hidden {
+  display: none;
+}
+
+.mode-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  font: inherit;
+}
+
+.mode-btn:hover {
+  border-color: var(--accent);
+}
+
+.mode-btn span {
+  display: flex;
+  flex-direction: column;
+}
+
+.mode-btn strong {
+  font-size: 12px;
+  letter-spacing: 1px;
+}
+
+.mode-btn small {
+  font-size: 11px;
+  color: var(--label);
+}
+
+#overlay-title.win {
+  color: #81c784;
+}
+
 .badge {
   align-self: flex-start;
   font-size: 11px;

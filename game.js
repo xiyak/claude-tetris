@@ -18,6 +18,7 @@ const COLORS = [
   '#dce775', // Y - lime
   '#b0bec5', // 1×1 - silver (recompensa)
   '#a1887f', // 3×3 hueca - brown (reto)
+  '#78909c', // piedra: bloques fijos y basura de los modos desafío (no es pieza)
 ];
 
 const PIECES = [
@@ -39,6 +40,7 @@ const PIECES = [
 const PENTOMINOS = [8, 9, 10];
 const SINGLE = 11;
 const HOLLOW = 12;
+const STONE = 13; // solo celda de tablero: no tiene entrada en PIECES
 const PENTOMINO_CHANCE = 0.10;
 const HOLLOW_CHANCE = 0.02;
 
@@ -67,6 +69,20 @@ const PREVIEW_MS = 30000;
 const SLOW_MS = 10000;
 const ABILITIES = ['preview', 'swap', 'slow', 'undo', 'hold'];
 
+// Modos de juego. goalLines: líneas para ganar; timeLimit: ms para lograrlo;
+// survive: ms a aguantar; garbageEvery: ms entre filas de basura;
+// stones: tablero con piedras a eliminar; invisible: bloques asentados ocultos;
+// reverseFromLevel: nivel desde el que la rotación es antihoraria.
+const MODES = {
+  classic:   { name: 'CLÁSICO', desc: 'Sin objetivo, juega hasta el final' },
+  sprint:    { name: 'SPRINT 40', desc: '40 líneas en 2 minutos', goalLines: 40, timeLimit: 120000 },
+  garbage:   { name: 'BASURA', desc: 'Sobrevive 2 min; sube basura cada 10 s', survive: 120000, garbageEvery: 10000 },
+  stones:    { name: 'BLOQUES FIJOS', desc: 'Elimina todas las piedras del tablero', stones: true },
+  invisible: { name: 'INVISIBLE', desc: 'Piezas ocultas al asentarse · 20 líneas', goalLines: 20, invisible: true },
+  reverse:   { name: 'ROTACIÓN INVERSA', desc: 'Antihoraria desde nivel 3 · 30 líneas', goalLines: 30, reverseFromLevel: 3 },
+};
+const MODE_KEYS = Object.keys(MODES);
+
 const canvas = document.getElementById('board');
 const ctx = canvas.getContext('2d');
 const nextCanvas = document.getElementById('next-canvas');
@@ -92,6 +108,8 @@ const queueSection = document.getElementById('queue-section');
 const queueCanvas = document.getElementById('queue-canvas');
 const queueCtx = queueCanvas.getContext('2d');
 const abilityMenu = document.getElementById('ability-menu');
+const modeMenu = document.getElementById('mode-menu');
+const modeBar = document.getElementById('mode-bar');
 
 const THEME_KEY = 'tetris-theme';
 const MUTE_KEY = 'tetris-muted';
@@ -104,6 +122,8 @@ let combo, b2b, lastMoveRotate, popups, rewardPending;
 let holdPower, powerPending, nextPowerAt, freezeLeft;
 // upcoming: piezas tras next; snapshot: estado previo al último lock (para deshacer)
 let energy, upcoming, previewLeft, slowLeft, snapshot, menuOpen;
+// mode: clave de MODES; modeTime: ms jugados; modeMenuOpen: selector de modo visible
+let mode = 'classic', modeTime, garbageAccum, modeMenuOpen = false;
 let muted = false;
 let audioCtx = null;
 
@@ -148,8 +168,15 @@ function rotateCW(shape) {
   return result;
 }
 
+function reverseRotation() {
+  const from = MODES[mode].reverseFromLevel;
+  return !!from && level >= from;
+}
+
 function tryRotate() {
-  const rotated = rotateCW(current.shape);
+  const rotated = reverseRotation()
+    ? rotateCW(rotateCW(rotateCW(current.shape))) // antihoraria = 3 giros horarios
+    : rotateCW(current.shape);
   const kicks = [0, -1, 1, -2, 2];
   for (const kick of kicks) {
     if (!collide(rotated, current.x + kick, current.y)) {
@@ -348,7 +375,7 @@ function applyPower(piece) {
       sfx(1200, 0.2);
       break;
     case 'tint': {
-      const present = [...new Set(board.flat().filter(Boolean))];
+      const present = [...new Set(board.flat().filter(v => v && v !== STONE))];
       const color = present[Math.floor(Math.random() * present.length)];
       board = board.map(row => row.map(v => (v === color ? 0 : v)));
       compactColumns();
@@ -483,10 +510,11 @@ function draw() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   drawGrid();
 
-  // board
-  for (let r = 0; r < ROWS; r++)
-    for (let c = 0; c < COLS; c++)
-      drawBlock(ctx, c, r, board[r][c], BLOCK);
+  // board (oculto en modo invisible hasta el final de la partida)
+  if (!MODES[mode].invisible || gameOver)
+    for (let r = 0; r < ROWS; r++)
+      for (let c = 0; c < COLS; c++)
+        drawBlock(ctx, c, r, board[r][c], BLOCK);
 
   // ghost
   const gy = ghostY();
@@ -676,11 +704,110 @@ function chooseAbility(i) {
   updateHUD();
 }
 
-function endGame() {
+// win: objetivo del modo cumplido; reason: título alternativo de derrota
+function endGame(win = false, reason = 'GAME OVER') {
   gameOver = true;
   cancelAnimationFrame(animId);
-  overlayTitle.textContent = 'GAME OVER';
-  overlayScore.textContent = `Puntuación: ${score.toLocaleString()}`;
+  draw(); // revela el tablero en modo invisible
+  overlayTitle.textContent = win ? '¡OBJETIVO CUMPLIDO!' : reason;
+  overlayTitle.classList.toggle('win', win);
+  const time = MODES[mode].timeLimit || MODES[mode].survive ? ` · Tiempo: ${formatTime(modeTime)}` : '';
+  overlayScore.textContent = `${MODES[mode].name} · Puntuación: ${score.toLocaleString()}${time}`;
+  showModeMenu();
+}
+
+// ---- Modos desafío ----
+function formatTime(ms) {
+  const t = Math.max(0, Math.ceil(ms / 1000));
+  return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
+}
+
+function countStones() {
+  return board.flat().filter(v => v === STONE).length;
+}
+
+// Piedras en las 8 filas inferiores: cada fila con al menos una piedra y un hueco
+function placeStones() {
+  for (let r = ROWS - 8; r < ROWS; r++) {
+    do {
+      board[r] = Array.from({ length: COLS }, () => (Math.random() < 0.45 ? STONE : 0));
+    } while (board[r].every(v => v) || board[r].every(v => !v));
+  }
+}
+
+// Sube el tablero una fila y añade basura con un hueco abajo
+function addGarbageRow() {
+  if (board[0].some(v => v)) { endGame(false, 'DESBORDADO'); return; }
+  const hole = Math.floor(Math.random() * COLS);
+  board.shift();
+  board.push(Array.from({ length: COLS }, (_, c) => (c === hole ? 0 : STONE)));
+  if (collide(current.shape, current.x, current.y)) current.y--;
+  if (collide(current.shape, current.x, current.y)) endGame(false, 'DESBORDADO');
+  sfx(150, 0.15);
+}
+
+function modeTick(dt) {
+  const m = MODES[mode];
+  modeTime += dt;
+  if (m.garbageEvery) {
+    garbageAccum += dt;
+    if (garbageAccum >= m.garbageEvery) {
+      garbageAccum -= m.garbageEvery;
+      addGarbageRow();
+    }
+  }
+}
+
+// Comprueba victoria o derrota por tiempo; devuelve true si la partida terminó
+function checkModeEnd() {
+  if (gameOver) return true;
+  const m = MODES[mode];
+  let win = false;
+  if (m.goalLines && lines >= m.goalLines) win = true;
+  if (m.survive && modeTime >= m.survive) win = true;
+  if (m.stones && countStones() === 0) win = true;
+  if (win) {
+    sfx(523, 0.15); sfx(659, 0.15, 0.12); sfx(784, 0.3, 0.24);
+    endGame(true);
+    return true;
+  }
+  if (m.timeLimit && modeTime >= m.timeLimit) {
+    endGame(false, 'TIEMPO AGOTADO');
+    return true;
+  }
+  return false;
+}
+
+function updateModeHUD() {
+  const m = MODES[mode];
+  const parts = [m.name];
+  if (m.goalLines) parts.push(`${Math.min(lines, m.goalLines)}/${m.goalLines} líneas`);
+  if (m.timeLimit) parts.push(formatTime(m.timeLimit - modeTime));
+  if (m.survive) parts.push(`aguanta ${formatTime(m.survive - modeTime)}`);
+  if (m.garbageEvery) parts.push(`basura en ${Math.ceil((m.garbageEvery - garbageAccum) / 1000)} s`);
+  if (m.stones) parts.push(`quedan ${countStones()} piedras`);
+  if (m.reverseFromLevel) parts.push(reverseRotation() ? '↺ antihoraria' : `↻ horaria hasta nivel ${m.reverseFromLevel}`);
+  const text = parts.join(' · ');
+  if (modeBar.textContent !== text) modeBar.textContent = text;
+}
+
+function buildModeMenu() {
+  MODE_KEYS.forEach((key, i) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'mode-btn';
+    btn.innerHTML = `<kbd>${i + 1}</kbd><span><strong>${MODES[key].name}</strong><small>${MODES[key].desc}</small></span>`;
+    btn.addEventListener('click', () => { btn.blur(); init(key); });
+    modeMenu.appendChild(btn);
+  });
+}
+
+// Selector de modo: al cargar la página y al terminar una partida
+function showModeMenu() {
+  modeMenuOpen = true;
+  cancelAnimationFrame(animId);
+  modeMenu.classList.remove('hidden');
+  restartBtn.classList.toggle('hidden', !gameOver);
   overlay.classList.remove('hidden');
 }
 
@@ -693,7 +820,7 @@ function resume() {
 }
 
 function togglePause() {
-  if (gameOver || menuOpen) return;
+  if (gameOver || menuOpen || modeMenuOpen) return;
   paused = !paused;
   if (!paused) {
     resume();
@@ -722,6 +849,8 @@ function loop(ts) {
     updateEnergyHUD();
   }
   updatePopups(dt);
+  modeTick(dt);
+  if (checkModeEnd()) return;
   if (dropAccum >= (slowLeft > 0 ? dropInterval * 2 : dropInterval)) {
     dropAccum = 0;
     if (!collide(current.shape, current.x, current.y + 1)) {
@@ -732,12 +861,20 @@ function loop(ts) {
       if (gameOver) return;
     }
   }
+  updateModeHUD();
   draw();
   animId = requestAnimationFrame(loop);
 }
 
-function init() {
+function init(modeKey = mode) {
+  mode = modeKey;
+  modeTime = 0;
+  garbageAccum = 0;
+  modeMenuOpen = false;
+  modeMenu.classList.add('hidden');
+  overlayTitle.classList.remove('win');
   board = createBoard();
+  if (MODES[mode].stones) placeStones();
   score = 0;
   lines = 0;
   level = 1;
@@ -768,12 +905,19 @@ function init() {
   next = randomPiece();
   spawn();
   updateHUD();
+  updateModeHUD();
   overlay.classList.add('hidden');
   cancelAnimationFrame(animId);
   animId = requestAnimationFrame(loop);
 }
 
 document.addEventListener('keydown', e => {
+  if (modeMenuOpen) {
+    const i = /^Digit[1-9]$/.test(e.code) ? Number(e.code.slice(5)) - 1 : -1;
+    if (MODE_KEYS[i]) init(MODE_KEYS[i]);
+    else if (e.code === 'Enter' && gameOver) init(mode);
+    return;
+  }
   if (menuOpen) {
     if (e.code === 'Escape') closeAbilityMenu();
     else if (/^Digit[1-5]$/.test(e.code)) chooseAbility(Number(e.code.slice(5)) - 1);
@@ -812,7 +956,7 @@ document.addEventListener('keydown', e => {
   updateHUD();
 });
 
-restartBtn.addEventListener('click', init);
+restartBtn.addEventListener('click', () => { restartBtn.blur(); init(mode); });
 
 function applyTheme(theme) {
   const light = theme === 'light';
@@ -838,4 +982,9 @@ let savedTheme = 'dark';
 try { savedTheme = localStorage.getItem(THEME_KEY) || 'dark'; } catch (e) {}
 applyTheme(savedTheme);
 
-init();
+buildModeMenu();
+init('classic');
+// Arranca con el selector de modo; la partida empieza al elegir uno
+overlayTitle.textContent = 'ELIGE MODO';
+overlayScore.textContent = 'Pulsa 1–6 o haz clic';
+showModeMenu();
