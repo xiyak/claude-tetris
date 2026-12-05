@@ -1,1 +1,6 @@
 .DS_STORE
+
+# Tests
+node_modules/
+test-results/
+playwright-report/

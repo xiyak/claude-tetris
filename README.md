@@ -25,6 +25,7 @@ Implementación del clásico **Tetris** en JavaScript vanilla, usando HTML5 Canv
     - [2. `style.css`](#2-stylecss)
     - [3. `game.js`](#3-gamejs)
     - [Flujo del juego](#flujo-del-juego)
+  - [Tests](#tests)
   - [Tecnologías](#tecnologías)
   - [Estructura del proyecto](#estructura-del-proyecto)
   - [Personalización](#personalización)
@@ -198,6 +199,23 @@ Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), o cuando `
 
 ---
 
+## Tests
+
+El juego no necesita Node, pero los tests automatizados sí: usan [Playwright](https://playwright.dev/) para abrir `index.html` en Chromium _headless_ y comprobar la lógica desde dentro de la página.
+
+```bash
+nvm use                         # Node 26 (LTS), definido en .nvmrc
+npm install                     # instala @playwright/test
+npx playwright install chromium # descarga el navegador (solo la primera vez)
+npm test                        # ejecuta todos los tests
+```
+
+- Los tests están en `tests/`, uno por área: `core` (bucle, movimiento, rotación, puntuación, nivel y fin de partida), `pieces` (sorteo, piezas especiales, cola y hold), `scoring` (combo, B2B, T-spin, Perfect Clear y sonido), `powers`, `abilities`, `modes` y `layout` (paneles sin scroll y botón de tema).
+- `tests/fixtures.js` carga la página por `file://`, sustituye `Math.random` por un generador con semilla fija para que los resultados sean reproducibles y expone helpers en `window.T`. Por ejemplo, `T.fresh()` inicia una partida con el loop detenido y `T.tick(ms)` avanza el tiempo un frame. Un test también falla si la página lanza cualquier error de JavaScript.
+- El workflow `.github/workflows/tests.yml` ejecuta los tests en cada PR y en cada push a `main`. Si fallan, sube el reporte HTML como artefacto.
+
+---
+
 ## Tecnologías
 
 - **HTML5**: marcado y cuatro elementos `<canvas>` (tablero, pieza reservada, siguiente pieza y cola).
@@ -208,7 +226,7 @@ Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), o cuando `
 - **Web Audio API**: efectos de sonido sintetizados, sin archivos de audio.
 - **`localStorage`**: recuerda el tema y el silencio.
 
-**Sin dependencias.** No hay `package.json`, ni bundler, ni transpilador.
+**Sin dependencias en el juego.** No hay bundler ni transpilador; `package.json` solo existe para los tests y GitHub Pages sirve los archivos tal cual.
 
 ---
 
@@ -216,11 +234,15 @@ Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), o cuando `
 
 ```
 03-tetris/
-├── .github/workflows/  # GitHub Actions con Claude (revisión de PRs, triage de issues)
-├── index.html          # Estructura del DOM y canvas
-├── style.css           # Estilos del juego (temas oscuro y claro)
-├── game.js             # Toda la lógica del Tetris (~1000 líneas)
-├── CLAUDE.md           # Guía del código para Claude Code
+├── .github/workflows/     # Tests y GitHub Actions con Claude (revisión de PRs, triage de issues)
+├── tests/                 # Tests de Playwright (*.spec.js) y fixture común
+├── index.html             # Estructura del DOM y canvas
+├── style.css              # Estilos del juego (temas oscuro y claro)
+├── game.js                # Toda la lógica del Tetris (~1000 líneas)
+├── package.json           # Solo para los tests (@playwright/test)
+├── playwright.config.js   # Configuración de los tests
+├── .nvmrc                 # Versión de Node para los tests
+├── CLAUDE.md              # Guía del código para Claude Code
 └── README.md
 ```
 
