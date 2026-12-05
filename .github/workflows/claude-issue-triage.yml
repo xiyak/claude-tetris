@@ -44,6 +44,7 @@ jobs:
             Pasos:
             1. Lee el issue: `gh issue view ${{ github.event.issue.number }} --json title,body,labels`.
             2. Lee `CLAUDE.md` y el código relevante (`game.js`, `index.html`, `style.css`) para entender el problema.
+               Revisa también los tests de Playwright en `tests/` que cubren el área afectada.
             3. Obtén los labels disponibles con `gh label list`. Usa SOLO labels de esa lista; no crees labels nuevos.
                - Elige el tipo principal (`bug`, `enhancement`, `documentation`, `question`, etc.) y cualquier label adicional que aplique.
                - Si el issue es ambiguo o le falta información para diagnosticarlo, agrega `question`.
@@ -68,7 +69,7 @@ jobs:
                <efectos secundarios; restricciones de CLAUDE.md, p. ej. si cambia COLS/ROWS/BLOCK hay que actualizar el canvas en index.html>
 
                ### Cómo verificar
-               <pasos manuales en el navegador; no hay tests automatizados>
+               <tests de `tests/*.spec.js` a ejecutar o a agregar/actualizar (con `npm test`), y pasos manuales en el navegador si aplica>
 
                ### Información faltante
                <preguntas para el autor, u "Ninguna">
