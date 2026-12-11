@@ -15,40 +15,8 @@
 <body>
   <div class="wrapper">
     <h1 class="game-title">TETRIS</h1>
-    <button id="theme-toggle" class="theme-toggle" type="button" aria-pressed="false">☀ Tema claro</button>
-    <p id="mode-bar" class="mode-bar"></p>
 
     <div class="game-container">
-      <aside class="panel panel-left">
-        <div class="panel-section">
-          <span class="label">HOLD</span>
-          <canvas id="hold-canvas" class="preview-canvas" width="120" height="120"></canvas>
-        </div>
-        <div class="panel-section">
-          <span class="label">COMBO</span>
-          <span class="value" id="combo">—</span>
-          <span id="b2b" class="badge">B2B</span>
-        </div>
-        <div class="panel-section">
-          <span class="label">POWER-UP</span>
-          <span class="value power-value" id="power">—</span>
-          <span class="sub" id="power-info"></span>
-        </div>
-        <div class="panel-section">
-          <span class="label">ENERGÍA</span>
-          <div class="energy-bar"><div id="energy-fill" class="energy-fill"></div></div>
-          <span class="sub" id="energy-info">0%</span>
-        </div>
-        <div class="panel-section hidden" id="queue-section">
-          <span class="label">COLA</span>
-          <canvas id="queue-canvas" class="preview-canvas" width="160" height="40"></canvas>
-        </div>
-        <div class="panel-section">
-          <span class="label">SONIDO</span>
-          <span class="value" id="sound">ON</span>
-        </div>
-      </aside>
-
       <canvas id="board" width="300" height="600"></canvas>
 
       <aside class="panel">
@@ -56,20 +24,18 @@
           <span class="label">SCORE</span>
           <span class="value" id="score">0</span>
         </div>
-        <div class="stats-row">
-          <div class="panel-section">
-            <span class="label">LINES</span>
-            <span class="value" id="lines">0</span>
-          </div>
-          <div class="panel-section">
-            <span class="label">LEVEL</span>
-            <span class="value" id="level">1</span>
-          </div>
+        <div class="panel-section">
+          <span class="label">LINES</span>
+          <span class="value" id="lines">0</span>
+        </div>
+        <div class="panel-section">
+          <span class="label">LEVEL</span>
+          <span class="value" id="level">1</span>
         </div>
 
         <div class="panel-section">
           <span class="label">NEXT</span>
-          <canvas id="next-canvas" class="preview-canvas" width="120" height="120"></canvas>
+          <canvas id="next-canvas" width="120" height="120"></canvas>
         </div>
 
         <div class="panel-section controls">
@@ -79,11 +45,13 @@
             <li><kbd>↑</kbd> rotar</li>
             <li><kbd>↓</kbd> bajar</li>
             <li><kbd>Space</kbd> caída</li>
-            <li><kbd>C</kbd> reservar</li>
-            <li><kbd>E</kbd> habilidad</li>
-            <li><kbd>M</kbd> sonido</li>
             <li><kbd>P</kbd> pausa</li>
           </ul>
+        </div>
+
+        <div class="panel-section">
+          <span class="label">TEMA</span>
+          <button id="theme-toggle" class="theme-toggle" type="button" aria-pressed="false">☀ Tema claro</button>
         </div>
       </aside>
 
@@ -91,15 +59,7 @@
         <div class="overlay-box">
           <p id="overlay-title">GAME OVER</p>
           <p id="overlay-score"></p>
-          <ol id="ability-menu" class="ability-menu hidden">
-            <li data-name="VER 5"><kbd>1</kbd> Ver siguientes 5 piezas (30 s)</li>
-            <li data-name="INTERCAMBIO"><kbd>2</kbd> Intercambiar pieza actual</li>
-            <li data-name="LENTO"><kbd>3</kbd> Ralentizar caída (10 s)</li>
-            <li data-name="DESHACER"><kbd>4</kbd> Deshacer última colocación</li>
-            <li data-name="HOLD EXTRA"><kbd>5</kbd> Reservar otra vez (hold extra)</li>
-          </ol>
-          <button id="restart-btn">Reiniciar (Enter)</button>
-          <div id="mode-menu" class="mode-menu hidden"></div>
+          <button id="restart-btn">Reiniciar</button>
         </div>
       </div>
     </div>
