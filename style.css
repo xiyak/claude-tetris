@@ -91,7 +91,7 @@ body {
   width: 160px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 20px;
   padding-top: 4px;
 }
 
@@ -116,144 +116,11 @@ body {
   letter-spacing: 1px;
 }
 
-.preview-canvas {
+#next-canvas {
   display: block;
   border: 1px solid var(--border);
   background: var(--surface);
   border-radius: 4px;
-}
-
-.stats-row {
-  display: flex;
-  gap: 12px;
-}
-
-.stats-row .panel-section {
-  flex: 1;
-}
-
-.panel-left {
-  width: 160px;
-}
-
-.power-value {
-  font-size: 18px;
-}
-
-.sub {
-  font-size: 11px;
-  color: var(--label);
-}
-
-.energy-bar {
-  height: 10px;
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  background: var(--surface);
-  overflow: hidden;
-}
-
-.energy-fill {
-  height: 100%;
-  width: 0;
-  background: var(--accent);
-  transition: width 0.2s;
-}
-
-.energy-fill.full {
-  background: #ffd54f;
-  box-shadow: 0 0 8px #ffd54f;
-}
-
-.panel-section.hidden,
-#restart-btn.hidden,
-.ability-menu.hidden {
-  display: none;
-}
-
-.ability-menu {
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  text-align: left;
-  font-size: 13px;
-  color: var(--text);
-}
-
-.mode-bar {
-  text-align: center;
-  font-family: 'Courier New', Courier, monospace;
-  font-size: 13px;
-  color: var(--label);
-  margin: -8px 0 12px;
-  min-height: 16px;
-}
-
-.mode-menu {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  width: 260px;
-}
-
-.mode-menu.hidden {
-  display: none;
-}
-
-.mode-btn {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  text-align: left;
-  padding: 7px 10px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--surface);
-  color: var(--text);
-  cursor: pointer;
-  font: inherit;
-}
-
-.mode-btn:hover {
-  border-color: var(--accent);
-}
-
-.mode-btn span {
-  display: flex;
-  flex-direction: column;
-}
-
-.mode-btn strong {
-  font-size: 12px;
-  letter-spacing: 1px;
-}
-
-.mode-btn small {
-  font-size: 11px;
-  color: var(--label);
-}
-
-#overlay-title.win {
-  color: #81c784;
-}
-
-.badge {
-  align-self: flex-start;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 2px;
-  padding: 2px 8px;
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  color: var(--label);
-  opacity: 0.35;
-}
-
-.badge.active {
-  color: #ffd54f;
-  border-color: #ffd54f;
-  opacity: 1;
 }
 
 /* ---- Controles ---- */
@@ -339,9 +206,6 @@ kbd {
 
 /* ---- Toggle de tema ---- */
 .theme-toggle {
-  position: absolute;
-  top: 6px;
-  right: 0;
   background: var(--surface);
   color: var(--text);
   border: 1px solid var(--border);
