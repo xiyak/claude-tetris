@@ -470,3 +470,147 @@ kbd {
 .theme-toggle:hover {
   border-color: var(--accent);
 }
+
+/* ---- Récords ---- */
+/* Con la tabla visible (selector de modo), modos y récords van lado a lado */
+.overlay-box:has(> #records:not(.hidden)) {
+  display: grid;
+  grid-template-columns: auto auto;
+  column-gap: 24px;
+  justify-items: center;
+  align-items: start;
+  max-height: 100%;
+  overflow-y: auto;
+}
+
+.overlay-box:has(> #records:not(.hidden)) > * {
+  grid-column: 1 / -1;
+}
+
+.overlay-box:has(> #records:not(.hidden)) > #mode-menu {
+  grid-column: 1;
+}
+
+.overlay-box:has(> #records:not(.hidden)) > #records {
+  grid-column: 2;
+}
+
+.records {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 300px;
+}
+
+.records.hidden,
+.record-msg.hidden,
+.record-form.hidden {
+  display: none;
+}
+
+.record-msg {
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  color: #ffd54f;
+  text-shadow: 0 0 8px rgba(255, 213, 79, 0.6);
+}
+
+[data-theme="light"] .record-msg {
+  color: #b7791f;
+  text-shadow: none;
+}
+
+.record-form {
+  display: flex;
+  gap: 6px;
+}
+
+.record-form input {
+  width: 150px;
+  padding: 5px 8px;
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  user-select: text;
+}
+
+.record-form button,
+.records-reset {
+  padding: 5px 10px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.record-form button:hover,
+.records-reset:hover {
+  border-color: var(--accent);
+}
+
+.records-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 12px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.records-table th {
+  font-size: 10px;
+  letter-spacing: 1px;
+  color: var(--label);
+  text-align: left;
+  padding: 3px 4px;
+  border-bottom: 1px solid var(--border);
+}
+
+.records-table td {
+  padding: 3px 4px;
+  text-align: left;
+  white-space: nowrap;
+  max-width: 96px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.records-table td:nth-child(3),
+.records-table th:nth-child(3) {
+  text-align: right;
+}
+
+.records-table td:nth-child(4),
+.records-table th:nth-child(4) {
+  padding-left: 10px;
+}
+
+.records-table td:last-child {
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.records-table tr.highlight td {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+}
+
+.records-bests {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.records-reset {
+  font-size: 11px;
+  color: var(--danger);
+}

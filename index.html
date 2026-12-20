@@ -121,6 +121,20 @@
           </div>
           <button id="restart-btn">Reiniciar (Enter)</button>
           <div id="mode-menu" class="mode-menu hidden"></div>
+          <section id="records" class="records hidden">
+            <p id="record-msg" class="record-msg hidden">¡NUEVO RÉCORD!</p>
+            <div id="record-form" class="record-form hidden">
+              <input id="record-name" type="text" maxlength="12" placeholder="Tu nombre" autocomplete="off" spellcheck="false" />
+              <button id="record-save" type="button">Guardar</button>
+            </div>
+            <span class="label">RÉCORDS</span>
+            <table class="records-table">
+              <thead><tr><th>#</th><th>Nombre</th><th>Puntos</th><th>Lín.</th><th>Combo</th><th>Modo</th></tr></thead>
+              <tbody id="records-body"></tbody>
+            </table>
+            <p id="records-bests" class="records-bests"></p>
+            <button id="records-reset" class="records-reset" type="button">Borrar récords</button>
+          </section>
         </div>
       </div>
     </div>
