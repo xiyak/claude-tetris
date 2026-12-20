@@ -9,6 +9,8 @@
     // Aplica el tema guardado antes de pintar para evitar parpadeos
     try {
       if (localStorage.getItem('tetris-theme') === 'light') document.documentElement.dataset.theme = 'light';
+      const skin = localStorage.getItem('tetris-skin'); // const: con ámbito de bloque, no choca con la global de game.js
+      if (skin === 'neon' || skin === 'pastel' || skin === 'pixel') document.documentElement.dataset.skin = skin;
     } catch (e) {}
   </script>
 </head>
@@ -16,6 +18,7 @@
   <div class="wrapper">
     <h1 class="game-title">TETRIS</h1>
     <button id="theme-toggle" class="theme-toggle" type="button" aria-pressed="false">☀ Tema claro</button>
+    <button id="skin-toggle" class="theme-toggle skin-toggle" type="button" title="Cambiar skin de los bloques">◆ Skin: Retro</button>
     <p id="mode-bar" class="mode-bar"></p>
 
     <div class="game-container">
