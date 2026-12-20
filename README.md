@@ -67,7 +67,8 @@ Es una versión jugable del Tetris con las mecánicas clásicas y varios añadid
   5. **Invisible**: las piezas se ocultan al asentarse; objetivo, 20 líneas.
   6. **Rotación inversa**: desde el nivel 3 la rotación es antihoraria; objetivo, 30 líneas.
 - **Niveles** que suben cada 10 líneas y aceleran la caída.
-- **Pausa** y, al terminar la partida, selector de modo para reiniciar o cambiar de modo.
+- **Menú de pausa** (`P` o `Esc`): reanudar, reiniciar la partida en el mismo modo, ver los controles y elegir el **nivel inicial** (1–10) de la próxima partida, que se recuerda entre visitas (el modo Rotación inversa siempre empieza en el nivel 1). Mientras está abierto, las teclas de juego se ignoran.
+- Al terminar la partida, selector de modo para reiniciar o cambiar de modo.
 - **Tema claro / oscuro**, que se recuerda entre visitas.
 
 ---
@@ -121,7 +122,8 @@ Después abre `http://localhost:8000` en el navegador (con `npx serve` el puerto
 | `1`–`6`           | Elegir modo (en el selector)                    |
 | `Enter`           | Repetir el modo al terminar la partida          |
 | `M`               | Activar / silenciar el sonido                   |
-| `P`               | Pausar / reanudar                               |
+| `P` o `Esc`       | Pausar / reanudar                               |
+| `R` / `H` / `←` `→` | En pausa: reiniciar / ver controles / nivel inicial |
 
 ---
 
