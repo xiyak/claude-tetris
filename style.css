@@ -614,3 +614,43 @@ kbd {
   font-size: 11px;
   color: var(--danger);
 }
+
+/* ---- Skins (data-skin en <html>; retro = sin atributo) ---- */
+.skin-toggle {
+  right: auto;
+  left: 0;
+}
+
+/* Neon: tablero y vistas previas negros en ambos temas, rejilla tenue */
+html[data-skin="neon"] {
+  --grid: #12151f;
+}
+
+html[data-skin="neon"] #board,
+html[data-skin="neon"] .preview-canvas {
+  background: #000;
+  border-color: #2a2f4a;
+}
+
+html[data-skin="neon"] #board {
+  box-shadow: 0 0 40px rgba(0, 240, 255, 0.25);
+}
+
+/* Pastel: fondo cálido suave */
+html[data-skin="pastel"] #board,
+html[data-skin="pastel"] .preview-canvas {
+  background: #2a2733;
+}
+
+html[data-skin="pastel"][data-theme="light"] #board,
+html[data-skin="pastel"][data-theme="light"] .preview-canvas {
+  background: #fbf7f2;
+}
+
+html[data-skin="pastel"] {
+  --grid: #34303f;
+}
+
+html[data-skin="pastel"][data-theme="light"] {
+  --grid: #efe8df;
+}
