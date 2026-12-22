@@ -9,8 +9,6 @@
     // Aplica el tema guardado antes de pintar para evitar parpadeos
     try {
       if (localStorage.getItem('tetris-theme') === 'light') document.documentElement.dataset.theme = 'light';
-      const skin = localStorage.getItem('tetris-skin'); // const: con ámbito de bloque, no choca con la global de game.js
-      if (skin === 'neon' || skin === 'pastel' || skin === 'pixel') document.documentElement.dataset.skin = skin;
     } catch (e) {}
   </script>
 </head>
@@ -18,7 +16,6 @@
   <div class="wrapper">
     <h1 class="game-title">TETRIS</h1>
     <button id="theme-toggle" class="theme-toggle" type="button" aria-pressed="false">☀ Tema claro</button>
-    <button id="skin-toggle" class="theme-toggle skin-toggle" type="button" title="Cambiar skin de los bloques">◆ Skin: Retro</button>
     <p id="mode-bar" class="mode-bar"></p>
 
     <div class="game-container">
@@ -85,7 +82,7 @@
             <li><kbd>C</kbd> reservar</li>
             <li><kbd>E</kbd> habilidad</li>
             <li><kbd>M</kbd> sonido</li>
-            <li><kbd>P</kbd><kbd>Esc</kbd> pausa</li>
+            <li><kbd>P</kbd> pausa</li>
           </ul>
         </div>
       </aside>
@@ -101,43 +98,8 @@
             <li data-name="DESHACER"><kbd>4</kbd> Deshacer última colocación</li>
             <li data-name="HOLD EXTRA"><kbd>5</kbd> Reservar otra vez (hold extra)</li>
           </ol>
-          <div id="pause-menu" class="pause-menu hidden">
-            <button type="button" class="pause-btn" id="pause-resume"><kbd>P</kbd><span><strong>Reanudar</strong><small>P, Esc o Enter</small></span></button>
-            <button type="button" class="pause-btn" id="pause-restart"><kbd>R</kbd><span><strong>Reiniciar</strong><small>Nueva partida en el mismo modo</small></span></button>
-            <button type="button" class="pause-btn" id="pause-controls-btn" aria-expanded="false"><kbd>H</kbd><span><strong>Ver controles</strong><small>Mostrar / ocultar las teclas</small></span></button>
-            <ul id="pause-controls" class="pause-controls hidden">
-              <li><kbd>←</kbd><kbd>→</kbd> mover</li>
-              <li><kbd>↑</kbd><kbd>X</kbd> rotar</li>
-              <li><kbd>↓</kbd> bajar</li>
-              <li><kbd>Space</kbd> caída</li>
-              <li><kbd>C</kbd><kbd>Shift</kbd> reservar</li>
-              <li><kbd>E</kbd> habilidad</li>
-              <li><kbd>M</kbd> sonido</li>
-              <li><kbd>P</kbd><kbd>Esc</kbd> pausa</li>
-            </ul>
-            <div class="pause-level">
-              <span><strong>Nivel inicial</strong><small>Próxima partida · ←/→</small></span>
-              <button type="button" id="start-level-down" aria-label="Bajar nivel inicial">−</button>
-              <span id="start-level" class="start-level">1</span>
-              <button type="button" id="start-level-up" aria-label="Subir nivel inicial">+</button>
-            </div>
-          </div>
           <button id="restart-btn">Reiniciar (Enter)</button>
           <div id="mode-menu" class="mode-menu hidden"></div>
-          <section id="records" class="records hidden">
-            <p id="record-msg" class="record-msg hidden">¡NUEVO RÉCORD!</p>
-            <div id="record-form" class="record-form hidden">
-              <input id="record-name" type="text" maxlength="12" placeholder="Tu nombre" autocomplete="off" spellcheck="false" />
-              <button id="record-save" type="button">Guardar</button>
-            </div>
-            <span class="label">RÉCORDS</span>
-            <table class="records-table">
-              <thead><tr><th>#</th><th>Nombre</th><th>Puntos</th><th>Lín.</th><th>Combo</th><th>Modo</th></tr></thead>
-              <tbody id="records-body"></tbody>
-            </table>
-            <p id="records-bests" class="records-bests"></p>
-            <button id="records-reset" class="records-reset" type="button">Borrar récords</button>
-          </section>
         </div>
       </div>
     </div>

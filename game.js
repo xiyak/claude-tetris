@@ -21,111 +21,6 @@ const COLORS = [
   '#78909c', // piedra: bloques fijos y basura de los modos desafío (no es pieza)
 ];
 
-// ---- Skins: paleta (mismo contrato que COLORS: índice = tipo 1–13, 0 = null) y forma de pintar cada celda ----
-// drawCell(context, px, py, size, color, alpha) recibe la esquina en píxeles de la celda
-function drawRetroCell(context, px, py, size, color, alpha) {
-  context.globalAlpha = alpha;
-  context.fillStyle = color;
-  context.fillRect(px + 1, py + 1, size - 2, size - 2);
-  // highlight
-  context.fillStyle = document.documentElement.dataset.theme === 'light' ? 'rgba(255,255,255,0.35)' : 'rgba(255,255,255,0.12)';
-  context.fillRect(px + 1, py + 1, size - 2, 4);
-}
-
-function drawNeonCell(context, px, py, size, color, alpha) {
-  const lw = Math.max(1, Math.round(size / 15));
-  context.globalAlpha = alpha * 0.25;
-  context.fillStyle = color;
-  context.fillRect(px + 2, py + 2, size - 4, size - 4);
-  context.globalAlpha = alpha;
-  context.shadowColor = color;
-  context.shadowBlur = Math.max(4, size / 3);
-  context.strokeStyle = color;
-  context.lineWidth = lw;
-  context.strokeRect(px + 2 + lw / 2, py + 2 + lw / 2, size - 4 - lw, size - 4 - lw);
-  context.shadowBlur = 0;
-  context.fillRect(px + size / 2 - lw, py + size / 2 - lw, lw * 2, lw * 2);
-}
-
-// Rectángulo con esquinas redondeadas trazado a mano (sin depender de roundRect)
-function roundedPath(context, x, y, w, h, r) {
-  context.beginPath();
-  context.moveTo(x + r, y);
-  context.arcTo(x + w, y, x + w, y + h, r);
-  context.arcTo(x + w, y + h, x, y + h, r);
-  context.arcTo(x, y + h, x, y, r);
-  context.arcTo(x, y, x + w, y, r);
-  context.closePath();
-}
-
-function drawPastelCell(context, px, py, size, color, alpha) {
-  const r = Math.max(2, size / 5);
-  context.globalAlpha = alpha;
-  context.fillStyle = color;
-  roundedPath(context, px + 1.5, py + 1.5, size - 3, size - 3, r);
-  context.fill();
-  context.lineWidth = Math.max(1, size / 20);
-  // en tema claro un contorno oscuro suave separa los colores pálidos del fondo crema
-  context.strokeStyle = document.documentElement.dataset.theme === 'light' ? 'rgba(60,50,70,0.28)' : 'rgba(255,255,255,0.7)';
-  context.stroke();
-  if (alpha < 0.3) {
-    // ghost: el color pastel casi desaparece con alpha bajo, se añade un contorno visible
-    context.globalAlpha = 0.8;
-    context.strokeStyle = color;
-    context.stroke();
-    return;
-  }
-  context.fillStyle = 'rgba(255,255,255,0.45)';
-  roundedPath(context, px + size * 0.22, py + size * 0.18, size * 0.32, size * 0.16, size * 0.08);
-  context.fill();
-}
-
-function drawPixelCell(context, px, py, size, color, alpha) {
-  const u = Math.max(1, Math.floor(size / 10)); // tamaño de un "píxel" de la textura
-  context.globalAlpha = alpha;
-  context.fillStyle = color;
-  context.fillRect(px, py, size, size);
-  // bisel: luz arriba/izquierda, sombra abajo/derecha
-  context.fillStyle = 'rgba(255,255,255,0.45)';
-  context.fillRect(px, py, size - u, u);
-  context.fillRect(px, py, u, size - u);
-  context.fillStyle = 'rgba(0,0,0,0.4)';
-  context.fillRect(px + u, py + size - u, size - u, u);
-  context.fillRect(px + size - u, py + u, u, size - u);
-  // trama interior en damero cada 3 píxeles
-  context.fillStyle = 'rgba(0,0,0,0.15)';
-  for (let yy = 2 * u; yy < size - 2 * u; yy += 3 * u)
-    for (let xx = 2 * u + ((yy / u) % 2 ? u : 0); xx < size - 2 * u; xx += 3 * u)
-      context.fillRect(px + xx, py + yy, u, u);
-  context.fillStyle = 'rgba(255,255,255,0.6)';
-  context.fillRect(px + 2 * u, py + 2 * u, u, u);
-}
-
-const SKINS = {
-  retro: { name: 'Retro', colors: COLORS, drawCell: drawRetroCell },
-  neon: {
-    name: 'Neon',
-    colors: [null, '#00f0ff', '#fff200', '#d400ff', '#39ff14', '#ff0844', '#2979ff', '#ff8c00',
-      '#ff2bd6', '#00ffc3', '#c6ff00', '#e0e0ff', '#ff6e40', '#5c6b80'],
-    drawCell: drawNeonCell,
-    markText: '#fff', // la celda es casi negra: la letra del power-up va en blanco
-  },
-  pastel: {
-    name: 'Pastel',
-    colors: [null, '#a8e6f0', '#fff1a8', '#d9c2f0', '#bfe8c4', '#f7b8b8', '#bcd4f6', '#ffd3a8',
-      '#f9c4dc', '#b5e3dc', '#e6efb0', '#dde3e8', '#d8c7bd', '#b9c2cb'],
-    drawCell: drawPastelCell,
-  },
-  pixel: {
-    name: 'Pixel art',
-    colors: [null, '#29b6f6', '#fdd835', '#8e24aa', '#43a047', '#e53935', '#1e88e5', '#fb8c00',
-      '#d81b60', '#00897b', '#c0ca33', '#9e9e9e', '#8d6e63', '#607d8b'],
-    drawCell: drawPixelCell,
-  },
-};
-const SKIN_KEYS = Object.keys(SKINS);
-let skin = 'retro';
-
 const PIECES = [
   null,
   [[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]], // I
@@ -202,7 +97,6 @@ const overlayTitle = document.getElementById('overlay-title');
 const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
 const themeBtn = document.getElementById('theme-toggle');
-const skinBtn = document.getElementById('skin-toggle');
 const comboEl = document.getElementById('combo');
 const b2bEl = document.getElementById('b2b');
 const soundEl = document.getElementById('sound');
@@ -216,16 +110,9 @@ const queueCtx = queueCanvas.getContext('2d');
 const abilityMenu = document.getElementById('ability-menu');
 const modeMenu = document.getElementById('mode-menu');
 const modeBar = document.getElementById('mode-bar');
-const pauseMenu = document.getElementById('pause-menu');
-const pauseControls = document.getElementById('pause-controls');
-const pauseControlsBtn = document.getElementById('pause-controls-btn');
-const startLevelEl = document.getElementById('start-level');
 
 const THEME_KEY = 'tetris-theme';
-const SKIN_KEY = 'tetris-skin';
 const MUTE_KEY = 'tetris-muted';
-const START_LEVEL_KEY = 'tetris-start-level';
-const MAX_START_LEVEL = 10;
 let gridColor = '#22222e';
 
 let board, current, next, hold, holdUsed, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
@@ -238,26 +125,7 @@ let energy, upcoming, previewLeft, slowLeft, snapshot, menuOpen;
 // mode: clave de MODES; modeTime: ms jugados; modeMenuOpen: selector de modo visible
 let mode = 'classic', modeTime, garbageAccum, modeMenuOpen = false;
 let muted = false;
-// startLevel: nivel inicial elegido (menú de pausa, guardado en localStorage), se aplica en init();
-// gameStartLevel: el de la partida en curso (cambiar startLevel no la altera)
-let startLevel = 1, gameStartLevel = 1;
 let audioCtx = null;
-// maxCombo: mejor combo de la partida; pendingRecord: récord a la espera de nombre;
-// recordIdx: fila de la tabla a resaltar (récord guardado en esta partida), -1 si ninguna
-let maxCombo = 0, pendingRecord = null, recordIdx = -1;
-
-// ---- Récords (localStorage) ----
-const RECORDS_KEY = 'tetris-records';
-const BESTS_KEY = 'tetris-bests';
-const RECORDS_MAX = 5;
-const NAME_MAX = 12;
-const recordsEl = document.getElementById('records');
-const recordMsg = document.getElementById('record-msg');
-const recordForm = document.getElementById('record-form');
-const recordName = document.getElementById('record-name');
-const recordsBody = document.getElementById('records-body');
-const recordsBests = document.getElementById('records-bests');
-const recordsResetBtn = document.getElementById('records-reset');
 
 function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
@@ -327,10 +195,6 @@ function merge() {
         board[current.y + r][current.x + c] = current.shape[r][c];
 }
 
-function levelInterval(lv) {
-  return Math.max(100, 1000 - (lv - 1) * 90);
-}
-
 function clearLines() {
   let cleared = 0;
   for (let r = ROWS - 1; r >= 0; r--) {
@@ -343,8 +207,8 @@ function clearLines() {
   }
   if (cleared) {
     lines += cleared;
-    level = Math.max(gameStartLevel, Math.floor(lines / 10) + 1);
-    dropInterval = levelInterval(level);
+    level = Math.floor(lines / 10) + 1;
+    dropInterval = Math.max(100, 1000 - (level - 1) * 90);
   }
   return cleared;
 }
@@ -365,13 +229,12 @@ function scoreClear(cleared, tspin) {
     combo = 0;
     if (tspin) {
       score += TSPIN_SCORES[0] * level;
-      addPopup('T-SPIN', SKINS[skin].colors[3]);
+      addPopup('T-SPIN', COLORS[3]);
       sfx(330, 0.12);
     }
     return;
   }
   combo++;
-  maxCombo = Math.max(maxCombo, combo);
   energy = Math.min(ENERGY_MAX, energy + cleared * ENERGY_PER_LINE + Math.max(0, combo - 1) * 5);
   let base = tspin ? TSPIN_SCORES[cleared] : LINE_SCORES[cleared];
   const difficult = cleared === 4 || tspin;
@@ -382,9 +245,9 @@ function scoreClear(cleared, tspin) {
   b2b = difficult;
   score += Math.round(base * level * Math.max(1, combo));
 
-  if (tspin) addPopup(`T-SPIN ${['', 'SINGLE', 'DOUBLE', 'TRIPLE'][cleared]}`, SKINS[skin].colors[3]);
+  if (tspin) addPopup(`T-SPIN ${['', 'SINGLE', 'DOUBLE', 'TRIPLE'][cleared]}`, COLORS[3]);
   else if (cleared === 4) {
-    addPopup('TETRIS', SKINS[skin].colors[1]);
+    addPopup('TETRIS', COLORS[1]);
     rewardPending = true;
   }
   if (combo >= 2) addPopup(`COMBO x${combo}`, '#ff8a65');
@@ -614,14 +477,16 @@ function updatePowerHUD() {
   }
 }
 
-// Delega en la skin activa; la skin restaura el estado del contexto que toque
 function drawBlock(context, x, y, colorIndex, size, alpha) {
   if (!colorIndex) return;
-  const s = SKINS[skin];
-  s.drawCell(context, x * size, y * size, size, s.colors[colorIndex], alpha ?? 1);
+  const color = COLORS[colorIndex];
+  context.globalAlpha = alpha ?? 1;
+  context.fillStyle = color;
+  context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
+  // highlight
+  context.fillStyle = document.documentElement.dataset.theme === 'light' ? 'rgba(255,255,255,0.35)' : 'rgba(255,255,255,0.12)';
+  context.fillRect(x * size + 1, y * size + 1, size - 2, 4);
   context.globalAlpha = 1;
-  context.shadowBlur = 0;
-  context.shadowColor = 'transparent';
 }
 
 function drawGrid() {
@@ -674,7 +539,7 @@ function drawPowerMarks(context, piece, ox, oy, size, alpha) {
   context.save();
   context.globalAlpha = alpha ?? 1;
   context.strokeStyle = pw.color;
-  context.fillStyle = SKINS[skin].markText || '#111';
+  context.fillStyle = '#111';
   context.lineWidth = 2;
   context.shadowColor = pw.color;
   context.shadowBlur = 8;
@@ -771,7 +636,6 @@ function openAbilityMenu() {
   overlayTitle.textContent = 'HABILIDAD';
   overlayScore.textContent = 'Elige 1–5 · Esc para cancelar';
   abilityMenu.classList.remove('hidden');
-  pauseMenu.classList.add('hidden');
   restartBtn.classList.add('hidden');
   overlay.classList.remove('hidden');
 }
@@ -849,122 +713,7 @@ function endGame(win = false, reason = 'GAME OVER') {
   overlayTitle.classList.toggle('win', win);
   const time = MODES[mode].timeLimit || MODES[mode].survive ? ` · Tiempo: ${formatTime(modeTime)}` : '';
   overlayScore.textContent = `${MODES[mode].name} · Puntuación: ${score.toLocaleString()}${time}`;
-  registerGame();
   showModeMenu();
-  // Enfoca fuera del keydown en curso: si no, la tecla que terminó la partida se escribiría en el campo
-  if (pendingRecord) setTimeout(() => { if (pendingRecord && modeMenuOpen) recordName.focus(); });
-}
-
-// ---- Récords ----
-function validRecord(r) {
-  return r && typeof r === 'object' && typeof r.name === 'string' &&
-    Number.isFinite(r.score) && r.score > 0;
-}
-
-// Top ordenado desc por puntuación; JSON corrupto o ilegible → lista vacía
-function loadRecords() {
-  try {
-    const list = JSON.parse(localStorage.getItem(RECORDS_KEY));
-    if (!Array.isArray(list)) return [];
-    return list.filter(validRecord).sort((a, b) => b.score - a.score).slice(0, RECORDS_MAX);
-  } catch (e) {
-    return [];
-  }
-}
-
-function saveRecords(list) {
-  try {
-    localStorage.setItem(RECORDS_KEY, JSON.stringify(list));
-    return true;
-  } catch (e) {
-    return false;
-  }
-}
-
-// Históricos que no dependen del top 5: mejor combo y máximo de líneas
-function loadBests() {
-  const bests = { bestCombo: 0, maxLines: 0 };
-  try {
-    const b = JSON.parse(localStorage.getItem(BESTS_KEY));
-    if (b && typeof b === 'object') {
-      if (Number.isFinite(b.bestCombo) && b.bestCombo > 0) bests.bestCombo = b.bestCombo;
-      if (Number.isFinite(b.maxLines) && b.maxLines > 0) bests.maxLines = b.maxLines;
-    }
-  } catch (e) {}
-  return bests;
-}
-
-function qualifies(points) {
-  const list = loadRecords();
-  return points > 0 && (list.length < RECORDS_MAX || points > list[list.length - 1].score);
-}
-
-// Al terminar la partida: actualiza históricos y, si entra en el top, pide el nombre
-function registerGame() {
-  const bests = loadBests();
-  bests.bestCombo = Math.max(bests.bestCombo, maxCombo);
-  bests.maxLines = Math.max(bests.maxLines, lines);
-  try { localStorage.setItem(BESTS_KEY, JSON.stringify(bests)); } catch (e) {}
-  recordIdx = -1;
-  pendingRecord = qualifies(score)
-    ? { name: '', score, lines, combo: maxCombo, mode, date: new Date().toISOString() }
-    : null;
-  recordName.value = '';
-  recordForm.classList.toggle('hidden', !pendingRecord);
-  recordMsg.textContent = '¡NUEVO RÉCORD! Tu nombre:';
-  recordMsg.classList.toggle('hidden', !pendingRecord);
-}
-
-// Guarda el récord pendiente una sola vez por partida
-function saveRecord() {
-  if (!pendingRecord) return;
-  const rec = pendingRecord;
-  pendingRecord = null;
-  rec.name = recordName.value.trim().slice(0, NAME_MAX) || 'Anónimo';
-  const list = loadRecords();
-  list.push(rec);
-  list.sort((a, b) => b.score - a.score);
-  recordIdx = list.indexOf(rec);
-  // Otra pestaña pudo llenar el top mientras se escribía el nombre
-  if (recordIdx >= RECORDS_MAX) recordIdx = -1;
-  if (recordIdx >= 0 && !saveRecords(list.slice(0, RECORDS_MAX))) recordIdx = -2;
-  recordForm.classList.add('hidden');
-  recordMsg.textContent = recordIdx >= 0 ? `¡NUEVO RÉCORD! Puesto ${recordIdx + 1}`
-    : recordIdx === -1 ? 'Ya no entra en el top 5' : 'No se pudo guardar el récord';
-  recordIdx = Math.max(recordIdx, -1);
-  recordName.blur(); // dígitos y Enter vuelven a elegir modo / repetir
-  renderRecords();
-}
-
-function renderRecords() {
-  const list = loadRecords();
-  recordsBody.replaceChildren();
-  for (let i = 0; i < RECORDS_MAX; i++) {
-    const r = list[i];
-    const tr = document.createElement('tr');
-    if (r && i === recordIdx) tr.className = 'highlight';
-    const cells = r
-      ? [i + 1, r.name, r.score.toLocaleString(), r.lines, r.combo >= 2 ? `x${r.combo}` : '—', MODES[r.mode] ? MODES[r.mode].name : '—']
-      : [i + 1, '—', '', '', '', ''];
-    for (const text of cells) {
-      const td = document.createElement('td');
-      td.textContent = String(text); // textContent: el nombre nunca se interpreta como HTML
-      tr.appendChild(td);
-    }
-    recordsBody.appendChild(tr);
-  }
-  const b = loadBests();
-  recordsBests.textContent = `Mejor combo: ${b.bestCombo >= 2 ? `x${b.bestCombo}` : '—'} · Líneas máx.: ${b.maxLines}`;
-}
-
-function resetRecords() {
-  if (!confirm('¿Borrar todos los récords?')) return;
-  try {
-    localStorage.removeItem(RECORDS_KEY);
-    localStorage.removeItem(BESTS_KEY);
-  } catch (e) {}
-  recordIdx = -1;
-  renderRecords();
 }
 
 // ---- Modos desafío ----
@@ -1058,9 +807,6 @@ function showModeMenu() {
   modeMenuOpen = true;
   cancelAnimationFrame(animId);
   modeMenu.classList.remove('hidden');
-  pauseMenu.classList.add('hidden');
-  renderRecords();
-  recordsEl.classList.remove('hidden');
   restartBtn.classList.toggle('hidden', !gameOver);
   overlay.classList.remove('hidden');
 }
@@ -1077,62 +823,13 @@ function togglePause() {
   if (gameOver || menuOpen || modeMenuOpen) return;
   paused = !paused;
   if (!paused) {
-    pauseMenu.classList.add('hidden');
-    restartBtn.classList.remove('hidden');
-    dropAccum = 0; // la pieza no cae de golpe al volver
     resume();
   } else {
     cancelAnimationFrame(animId);
     overlayTitle.textContent = 'PAUSA';
     overlayScore.textContent = '';
-    pauseMenu.classList.remove('hidden');
-    restartBtn.classList.add('hidden');
     overlay.classList.remove('hidden');
   }
-}
-
-// Teclas aceptadas con el menú de pausa abierto; el resto se ignora
-function pauseKey(code) {
-  switch (code) {
-    case 'KeyP':
-    case 'Escape':
-    case 'Enter':
-      togglePause();
-      break;
-    case 'KeyR':
-      init(mode);
-      break;
-    case 'KeyH':
-      togglePauseControls();
-      break;
-    case 'ArrowLeft':
-    case 'ArrowDown':
-    case 'Minus':
-    case 'NumpadSubtract':
-      setStartLevel(startLevel - 1);
-      break;
-    case 'ArrowRight':
-    case 'ArrowUp':
-    case 'Equal':
-    case 'NumpadAdd':
-      setStartLevel(startLevel + 1);
-      break;
-    case 'KeyM':
-      toggleMute();
-      break;
-  }
-}
-
-function togglePauseControls() {
-  const show = pauseControls.classList.toggle('hidden') === false;
-  pauseControlsBtn.setAttribute('aria-expanded', String(show));
-}
-
-// Nivel inicial de la próxima partida (1–MAX_START_LEVEL), persistido
-function setStartLevel(lv) {
-  startLevel = Math.min(MAX_START_LEVEL, Math.max(1, Math.floor(Number(lv)) || 1));
-  startLevelEl.textContent = startLevel;
-  try { localStorage.setItem(START_LEVEL_KEY, String(startLevel)); } catch (e) {}
 }
 
 function loop(ts) {
@@ -1175,23 +872,15 @@ function init(modeKey = mode) {
   garbageAccum = 0;
   modeMenuOpen = false;
   modeMenu.classList.add('hidden');
-  saveRecord(); // récord sin confirmar: se guarda con el nombre escrito o «Anónimo»
-  recordsEl.classList.add('hidden');
-  recordForm.classList.add('hidden');
-  recordMsg.classList.add('hidden');
-  recordIdx = -1;
-  maxCombo = 0;
   overlayTitle.classList.remove('win');
   board = createBoard();
   if (MODES[mode].stones) placeStones();
   score = 0;
   lines = 0;
-  // Rotación inversa depende del nivel: siempre empieza en 1
-  gameStartLevel = MODES[mode].reverseFromLevel ? 1 : startLevel;
-  level = gameStartLevel;
+  level = 1;
   paused = false;
   gameOver = false;
-  dropInterval = levelInterval(level);
+  dropInterval = 1000;
   dropAccum = 0;
   lastTime = performance.now();
   hold = null;
@@ -1206,7 +895,6 @@ function init(modeKey = mode) {
   snapshot = null;
   menuOpen = false;
   abilityMenu.classList.add('hidden');
-  pauseMenu.classList.add('hidden');
   restartBtn.classList.remove('hidden');
   upcoming = Array.from({ length: QUEUE_SIZE }, randomPiece);
   combo = 0;
@@ -1224,8 +912,6 @@ function init(modeKey = mode) {
 }
 
 document.addEventListener('keydown', e => {
-  // Las teclas escritas en un campo de texto (nombre del récord) no son del juego
-  if (e.target instanceof HTMLElement && ['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
   if (modeMenuOpen) {
     const i = /^Digit[1-9]$/.test(e.code) ? Number(e.code.slice(5)) - 1 : -1;
     if (MODE_KEYS[i]) init(MODE_KEYS[i]);
@@ -1237,12 +923,7 @@ document.addEventListener('keydown', e => {
     else if (/^Digit[1-5]$/.test(e.code)) chooseAbility(Number(e.code.slice(5)) - 1);
     return;
   }
-  if (paused) {
-    if (['Space', 'ArrowUp', 'ArrowDown', 'Enter'].includes(e.code)) e.preventDefault();
-    pauseKey(e.code);
-    return;
-  }
-  if (e.code === 'KeyP' || e.code === 'Escape') { togglePause(); return; }
+  if (e.code === 'KeyP') { togglePause(); return; }
   if (e.code === 'KeyM') { toggleMute(); return; }
   if (paused || gameOver) return;
   switch (e.code) {
@@ -1277,25 +958,6 @@ document.addEventListener('keydown', e => {
 
 restartBtn.addEventListener('click', () => { restartBtn.blur(); init(mode); });
 
-// Botones del menú de pausa: blur() para que Espacio/Enter no los reactiven
-[
-  ['pause-resume', () => togglePause()],
-  ['pause-restart', () => init(mode)],
-  ['pause-controls-btn', togglePauseControls],
-  ['start-level-down', () => setStartLevel(startLevel - 1)],
-  ['start-level-up', () => setStartLevel(startLevel + 1)],
-].forEach(([id, fn]) => {
-  const btn = document.getElementById(id);
-  btn.addEventListener('click', () => { btn.blur(); fn(); });
-});
-recordName.addEventListener('keydown', e => {
-  if (e.isComposing || e.keyCode === 229) return; // Enter que confirma una composición IME
-  if (e.code === 'Enter' || e.code === 'NumpadEnter') { e.preventDefault(); saveRecord(); }
-  else if (e.code === 'Escape') recordName.blur();
-});
-document.getElementById('record-save').addEventListener('click', e => { e.currentTarget.blur(); saveRecord(); });
-recordsResetBtn.addEventListener('click', () => { recordsResetBtn.blur(); resetRecords(); });
-
 function applyTheme(theme) {
   const light = theme === 'light';
   if (light) document.documentElement.dataset.theme = 'light';
@@ -1314,33 +976,7 @@ themeBtn.addEventListener('click', () => {
   themeBtn.blur(); // evita que Espacio vuelva a activar el botón
 });
 
-// La skin cambia paleta y forma de las celdas; el fondo/rejilla salen de CSS vía data-skin
-function applySkin(name) {
-  skin = SKIN_KEYS.includes(name) ? name : 'retro';
-  if (skin === 'retro') delete document.documentElement.dataset.skin;
-  else document.documentElement.dataset.skin = skin;
-  skinBtn.textContent = `◆ Skin: ${SKINS[skin].name}`;
-  gridColor = getComputedStyle(document.documentElement).getPropertyValue('--grid').trim();
-  // El loop se detiene en pausa/game over: redibujar a mano
-  if (current) { draw(); drawNext(); drawHold(); drawQueue(); }
-}
-
-skinBtn.addEventListener('click', () => {
-  const name = SKIN_KEYS[(SKIN_KEYS.indexOf(skin) + 1) % SKIN_KEYS.length];
-  try { localStorage.setItem(SKIN_KEY, name); } catch (e) {}
-  applySkin(name);
-  skinBtn.blur(); // evita que Espacio vuelva a activar el botón
-});
-
-let savedSkin = 'retro';
-try { savedSkin = localStorage.getItem(SKIN_KEY) || 'retro'; } catch (e) {}
-applySkin(savedSkin);
-
 try { muted = localStorage.getItem(MUTE_KEY) === '1'; } catch (e) {}
-
-let savedStartLevel = 1;
-try { savedStartLevel = localStorage.getItem(START_LEVEL_KEY) || 1; } catch (e) {}
-setStartLevel(savedStartLevel);
 
 let savedTheme = 'dark';
 try { savedTheme = localStorage.getItem(THEME_KEY) || 'dark'; } catch (e) {}
