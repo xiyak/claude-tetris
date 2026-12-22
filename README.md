@@ -70,7 +70,6 @@ Es una versión jugable del Tetris con las mecánicas clásicas y varios añadid
 - **Menú de pausa** (`P` o `Esc`): reanudar, reiniciar la partida en el mismo modo, ver los controles y elegir el **nivel inicial** (1–10) de la próxima partida, que se recuerda entre visitas (el modo Rotación inversa siempre empieza en el nivel 1). Mientras está abierto, las teclas de juego se ignoran.
 - Al terminar la partida, selector de modo para reiniciar o cambiar de modo.
 - **Tema claro / oscuro**, que se recuerda entre visitas.
-- **Tabla de récords** local: las 5 mejores puntuaciones (nombre, puntos, líneas, mejor combo y modo) se guardan en el navegador y se muestran en la pantalla inicial y al terminar. Si la partida entra en el top, se pide el nombre (máx. 12 caracteres; `Enter` guarda) y la fila se resalta con «¡NUEVO RÉCORD!». También se recuerdan el mejor combo y las líneas máximas históricas, y un botón borra los récords.
 
 ---
 
@@ -140,7 +139,7 @@ Define la estructura visual:
 - Un `<canvas id="board">` de **300 × 600** píxeles donde se dibuja el tablero.
 - Un panel izquierdo con la pieza reservada (`HOLD`), `COMBO` y `B2B`, el `POWER-UP` de la siguiente pieza, la barra de `ENERGÍA`, la `COLA` de próximas piezas (solo visible con la habilidad) y el estado del `SONIDO`.
 - Un panel derecho con `SCORE`, `LINES` y `LEVEL` (en la misma fila), la siguiente pieza (`NEXT`) y la lista de controles.
-- Un overlay compartido por la pausa, el fin de partida, el menú de habilidades y el selector de modo; este último va acompañado de la tabla de récords (`#records`).
+- Un overlay compartido por la pausa, el fin de partida, el menú de habilidades y el selector de modo.
 
 ### 2. `style.css`
 
@@ -167,7 +166,6 @@ Contiene toda la lógica del juego. A grandes rasgos:
 - **Power-ups** (`applyPower`): `lockPiece()` activa `powerPending` cada `POWER_EVERY` líneas y `spawn()` asigna un power-up al azar a la nueva siguiente pieza (`piece.power`). Al asentarse, el efecto se aplica tras `merge()` y antes de `clearLines()`. Bomba y rayo usan `pieceCenter()`; tinte y gravedad usan `compactColumns()`; congelar descuenta `freezeLeft` en el loop en lugar de acumular `dropAccum`. El hold conserva el power-up (`holdPower`).
 - **Habilidades** (`useAbility`): `energy` sube en `scoreClear()`. `E` abre el menú (detiene el loop y activa `menuOpen`). La cola `upcoming` guarda 4 piezas tras `next` y se muestra mientras dure `previewLeft`. `slowLeft` duplica el intervalo de caída sin tocar `dropInterval`. Antes de cada asentamiento, `lockPiece()` guarda un `snapshot` (un solo nivel de deshacer).
 - **Modos** (`MODES`): cada modo declara su objetivo (`goalLines`, `timeLimit`, `survive`, `garbageEvery`, `stones`, `invisible`, `reverseFromLevel`). `modeTick()` cuenta el tiempo y sube la basura; `checkModeEnd()` decide la victoria o la derrota en cada frame. La barra bajo el título (`updateModeHUD`) muestra el progreso.
-- **Récords** (`registerGame`, `saveRecord`, `renderRecords`): `endGame()` actualiza los históricos (`tetris-bests`: mejor combo y líneas máximas) y, si la puntuación entra en el top 5 (`tetris-records`), muestra el campo de nombre. La lectura valida el JSON y descarta entradas corruptas; el nombre se pinta con `textContent`. Mientras se escribe en el campo, el teclado del juego se ignora.
 - **Nivel y velocidad**: el nivel sube cada 10 líneas; la velocidad de caída se calcula como `max(100, 1000 − (level − 1) × 90)` milisegundos.
 - **Hold** (`holdPiece`): guarda el tipo de la pieza actual en `hold`; si ya había una, las intercambia. `holdUsed` lo bloquea hasta que la pieza se asienta (`spawn` lo libera) y atenúa la vista previa.
 - **Ghost piece** (`ghostY`): proyecta la posición final de la pieza actual hacia abajo y la dibuja semitransparente.
@@ -214,7 +212,7 @@ npx playwright install chromium # descarga el navegador (solo la primera vez)
 npm test                        # ejecuta todos los tests
 ```
 
-- Los tests están en `tests/`, uno por área: `core` (bucle, movimiento, rotación, puntuación, nivel y fin de partida), `pieces` (sorteo, piezas especiales, cola y hold), `scoring` (combo, B2B, T-spin, Perfect Clear y sonido), `powers`, `abilities`, `modes`, `records` y `layout` (paneles sin scroll y botón de tema).
+- Los tests están en `tests/`, uno por área: `core` (bucle, movimiento, rotación, puntuación, nivel y fin de partida), `pieces` (sorteo, piezas especiales, cola y hold), `scoring` (combo, B2B, T-spin, Perfect Clear y sonido), `powers`, `abilities`, `modes` y `layout` (paneles sin scroll y botón de tema).
 - `tests/fixtures.js` carga la página por `file://`, sustituye `Math.random` por un generador con semilla fija para que los resultados sean reproducibles y expone helpers en `window.T`. Por ejemplo, `T.fresh()` inicia una partida con el loop detenido y `T.tick(ms)` avanza el tiempo un frame. Un test también falla si la página lanza cualquier error de JavaScript.
 - El workflow `.github/workflows/tests.yml` ejecuta los tests en cada PR y en cada push a `main`. Si fallan, sube el reporte HTML como artefacto.
 
@@ -228,7 +226,7 @@ npm test                        # ejecuta todos los tests
 - **Canvas 2D API**: todo el renderizado del juego.
 - **`requestAnimationFrame`**: bucle de juego sincronizado con el navegador.
 - **Web Audio API**: efectos de sonido sintetizados, sin archivos de audio.
-- **`localStorage`**: recuerda el tema, el silencio y los récords.
+- **`localStorage`**: recuerda el tema y el silencio.
 
 **Sin dependencias en el juego.** No hay bundler ni transpilador; `package.json` solo existe para los tests y GitHub Pages sirve los archivos tal cual.
 
