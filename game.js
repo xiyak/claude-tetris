@@ -21,111 +21,6 @@ const COLORS = [
   '#78909c', // piedra: bloques fijos y basura de los modos desafío (no es pieza)
 ];
 
-// ---- Skins: paleta (mismo contrato que COLORS: índice = tipo 1–13, 0 = null) y forma de pintar cada celda ----
-// drawCell(context, px, py, size, color, alpha) recibe la esquina en píxeles de la celda
-function drawRetroCell(context, px, py, size, color, alpha) {
-  context.globalAlpha = alpha;
-  context.fillStyle = color;
-  context.fillRect(px + 1, py + 1, size - 2, size - 2);
-  // highlight
-  context.fillStyle = document.documentElement.dataset.theme === 'light' ? 'rgba(255,255,255,0.35)' : 'rgba(255,255,255,0.12)';
-  context.fillRect(px + 1, py + 1, size - 2, 4);
-}
-
-function drawNeonCell(context, px, py, size, color, alpha) {
-  const lw = Math.max(1, Math.round(size / 15));
-  context.globalAlpha = alpha * 0.25;
-  context.fillStyle = color;
-  context.fillRect(px + 2, py + 2, size - 4, size - 4);
-  context.globalAlpha = alpha;
-  context.shadowColor = color;
-  context.shadowBlur = Math.max(4, size / 3);
-  context.strokeStyle = color;
-  context.lineWidth = lw;
-  context.strokeRect(px + 2 + lw / 2, py + 2 + lw / 2, size - 4 - lw, size - 4 - lw);
-  context.shadowBlur = 0;
-  context.fillRect(px + size / 2 - lw, py + size / 2 - lw, lw * 2, lw * 2);
-}
-
-// Rectángulo con esquinas redondeadas trazado a mano (sin depender de roundRect)
-function roundedPath(context, x, y, w, h, r) {
-  context.beginPath();
-  context.moveTo(x + r, y);
-  context.arcTo(x + w, y, x + w, y + h, r);
-  context.arcTo(x + w, y + h, x, y + h, r);
-  context.arcTo(x, y + h, x, y, r);
-  context.arcTo(x, y, x + w, y, r);
-  context.closePath();
-}
-
-function drawPastelCell(context, px, py, size, color, alpha) {
-  const r = Math.max(2, size / 5);
-  context.globalAlpha = alpha;
-  context.fillStyle = color;
-  roundedPath(context, px + 1.5, py + 1.5, size - 3, size - 3, r);
-  context.fill();
-  context.lineWidth = Math.max(1, size / 20);
-  // en tema claro un contorno oscuro suave separa los colores pálidos del fondo crema
-  context.strokeStyle = document.documentElement.dataset.theme === 'light' ? 'rgba(60,50,70,0.28)' : 'rgba(255,255,255,0.7)';
-  context.stroke();
-  if (alpha < 0.3) {
-    // ghost: el color pastel casi desaparece con alpha bajo, se añade un contorno visible
-    context.globalAlpha = 0.8;
-    context.strokeStyle = color;
-    context.stroke();
-    return;
-  }
-  context.fillStyle = 'rgba(255,255,255,0.45)';
-  roundedPath(context, px + size * 0.22, py + size * 0.18, size * 0.32, size * 0.16, size * 0.08);
-  context.fill();
-}
-
-function drawPixelCell(context, px, py, size, color, alpha) {
-  const u = Math.max(1, Math.floor(size / 10)); // tamaño de un "píxel" de la textura
-  context.globalAlpha = alpha;
-  context.fillStyle = color;
-  context.fillRect(px, py, size, size);
-  // bisel: luz arriba/izquierda, sombra abajo/derecha
-  context.fillStyle = 'rgba(255,255,255,0.45)';
-  context.fillRect(px, py, size - u, u);
-  context.fillRect(px, py, u, size - u);
-  context.fillStyle = 'rgba(0,0,0,0.4)';
-  context.fillRect(px + u, py + size - u, size - u, u);
-  context.fillRect(px + size - u, py + u, u, size - u);
-  // trama interior en damero cada 3 píxeles
-  context.fillStyle = 'rgba(0,0,0,0.15)';
-  for (let yy = 2 * u; yy < size - 2 * u; yy += 3 * u)
-    for (let xx = 2 * u + ((yy / u) % 2 ? u : 0); xx < size - 2 * u; xx += 3 * u)
-      context.fillRect(px + xx, py + yy, u, u);
-  context.fillStyle = 'rgba(255,255,255,0.6)';
-  context.fillRect(px + 2 * u, py + 2 * u, u, u);
-}
-
-const SKINS = {
-  retro: { name: 'Retro', colors: COLORS, drawCell: drawRetroCell },
-  neon: {
-    name: 'Neon',
-    colors: [null, '#00f0ff', '#fff200', '#d400ff', '#39ff14', '#ff0844', '#2979ff', '#ff8c00',
-      '#ff2bd6', '#00ffc3', '#c6ff00', '#e0e0ff', '#ff6e40', '#5c6b80'],
-    drawCell: drawNeonCell,
-    markText: '#fff', // la celda es casi negra: la letra del power-up va en blanco
-  },
-  pastel: {
-    name: 'Pastel',
-    colors: [null, '#a8e6f0', '#fff1a8', '#d9c2f0', '#bfe8c4', '#f7b8b8', '#bcd4f6', '#ffd3a8',
-      '#f9c4dc', '#b5e3dc', '#e6efb0', '#dde3e8', '#d8c7bd', '#b9c2cb'],
-    drawCell: drawPastelCell,
-  },
-  pixel: {
-    name: 'Pixel art',
-    colors: [null, '#29b6f6', '#fdd835', '#8e24aa', '#43a047', '#e53935', '#1e88e5', '#fb8c00',
-      '#d81b60', '#00897b', '#c0ca33', '#9e9e9e', '#8d6e63', '#607d8b'],
-    drawCell: drawPixelCell,
-  },
-};
-const SKIN_KEYS = Object.keys(SKINS);
-let skin = 'retro';
-
 const PIECES = [
   null,
   [[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]], // I
@@ -202,7 +97,6 @@ const overlayTitle = document.getElementById('overlay-title');
 const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
 const themeBtn = document.getElementById('theme-toggle');
-const skinBtn = document.getElementById('skin-toggle');
 const comboEl = document.getElementById('combo');
 const b2bEl = document.getElementById('b2b');
 const soundEl = document.getElementById('sound');
@@ -222,7 +116,6 @@ const pauseControlsBtn = document.getElementById('pause-controls-btn');
 const startLevelEl = document.getElementById('start-level');
 
 const THEME_KEY = 'tetris-theme';
-const SKIN_KEY = 'tetris-skin';
 const MUTE_KEY = 'tetris-muted';
 const START_LEVEL_KEY = 'tetris-start-level';
 const MAX_START_LEVEL = 10;
@@ -365,7 +258,7 @@ function scoreClear(cleared, tspin) {
     combo = 0;
     if (tspin) {
       score += TSPIN_SCORES[0] * level;
-      addPopup('T-SPIN', SKINS[skin].colors[3]);
+      addPopup('T-SPIN', COLORS[3]);
       sfx(330, 0.12);
     }
     return;
@@ -382,9 +275,9 @@ function scoreClear(cleared, tspin) {
   b2b = difficult;
   score += Math.round(base * level * Math.max(1, combo));
 
-  if (tspin) addPopup(`T-SPIN ${['', 'SINGLE', 'DOUBLE', 'TRIPLE'][cleared]}`, SKINS[skin].colors[3]);
+  if (tspin) addPopup(`T-SPIN ${['', 'SINGLE', 'DOUBLE', 'TRIPLE'][cleared]}`, COLORS[3]);
   else if (cleared === 4) {
-    addPopup('TETRIS', SKINS[skin].colors[1]);
+    addPopup('TETRIS', COLORS[1]);
     rewardPending = true;
   }
   if (combo >= 2) addPopup(`COMBO x${combo}`, '#ff8a65');
@@ -614,14 +507,16 @@ function updatePowerHUD() {
   }
 }
 
-// Delega en la skin activa; la skin restaura el estado del contexto que toque
 function drawBlock(context, x, y, colorIndex, size, alpha) {
   if (!colorIndex) return;
-  const s = SKINS[skin];
-  s.drawCell(context, x * size, y * size, size, s.colors[colorIndex], alpha ?? 1);
+  const color = COLORS[colorIndex];
+  context.globalAlpha = alpha ?? 1;
+  context.fillStyle = color;
+  context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
+  // highlight
+  context.fillStyle = document.documentElement.dataset.theme === 'light' ? 'rgba(255,255,255,0.35)' : 'rgba(255,255,255,0.12)';
+  context.fillRect(x * size + 1, y * size + 1, size - 2, 4);
   context.globalAlpha = 1;
-  context.shadowBlur = 0;
-  context.shadowColor = 'transparent';
 }
 
 function drawGrid() {
@@ -674,7 +569,7 @@ function drawPowerMarks(context, piece, ox, oy, size, alpha) {
   context.save();
   context.globalAlpha = alpha ?? 1;
   context.strokeStyle = pw.color;
-  context.fillStyle = SKINS[skin].markText || '#111';
+  context.fillStyle = '#111';
   context.lineWidth = 2;
   context.shadowColor = pw.color;
   context.shadowBlur = 8;
@@ -1313,28 +1208,6 @@ themeBtn.addEventListener('click', () => {
   applyTheme(theme);
   themeBtn.blur(); // evita que Espacio vuelva a activar el botón
 });
-
-// La skin cambia paleta y forma de las celdas; el fondo/rejilla salen de CSS vía data-skin
-function applySkin(name) {
-  skin = SKIN_KEYS.includes(name) ? name : 'retro';
-  if (skin === 'retro') delete document.documentElement.dataset.skin;
-  else document.documentElement.dataset.skin = skin;
-  skinBtn.textContent = `◆ Skin: ${SKINS[skin].name}`;
-  gridColor = getComputedStyle(document.documentElement).getPropertyValue('--grid').trim();
-  // El loop se detiene en pausa/game over: redibujar a mano
-  if (current) { draw(); drawNext(); drawHold(); drawQueue(); }
-}
-
-skinBtn.addEventListener('click', () => {
-  const name = SKIN_KEYS[(SKIN_KEYS.indexOf(skin) + 1) % SKIN_KEYS.length];
-  try { localStorage.setItem(SKIN_KEY, name); } catch (e) {}
-  applySkin(name);
-  skinBtn.blur(); // evita que Espacio vuelva a activar el botón
-});
-
-let savedSkin = 'retro';
-try { savedSkin = localStorage.getItem(SKIN_KEY) || 'retro'; } catch (e) {}
-applySkin(savedSkin);
 
 try { muted = localStorage.getItem(MUTE_KEY) === '1'; } catch (e) {}
 

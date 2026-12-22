@@ -71,7 +71,6 @@ Es una versión jugable del Tetris con las mecánicas clásicas y varios añadid
 - Al terminar la partida, selector de modo para reiniciar o cambiar de modo.
 - **Tema claro / oscuro**, que se recuerda entre visitas.
 - **Tabla de récords** local: las 5 mejores puntuaciones (nombre, puntos, líneas, mejor combo y modo) se guardan en el navegador y se muestran en la pantalla inicial y al terminar. Si la partida entra en el top, se pide el nombre (máx. 12 caracteres; `Enter` guarda) y la fila se resalta con «¡NUEVO RÉCORD!». También se recuerdan el mejor combo y las líneas máximas históricas, y un botón borra los récords.
-- **Skins** de los bloques (botón arriba a la izquierda): **Retro** (por defecto), **Neon** (fondo negro y brillo), **Pastel** (colores suaves y esquinas redondeadas) y **Pixel art** (textura pixelada). Se combinan con cualquier tema y se recuerdan entre visitas.
 
 ---
 
@@ -137,7 +136,7 @@ El juego se compone de tres archivos que cooperan:
 
 Define la estructura visual:
 
-- Un encabezado con el título, el botón de skin (arriba a la izquierda), el botón de tema claro/oscuro (arriba a la derecha) y la barra de modo, que muestra el progreso del modo actual.
+- Un encabezado con el título, el botón de tema claro/oscuro (arriba a la derecha) y la barra de modo, que muestra el progreso del modo actual.
 - Un `<canvas id="board">` de **300 × 600** píxeles donde se dibuja el tablero.
 - Un panel izquierdo con la pieza reservada (`HOLD`), `COMBO` y `B2B`, el `POWER-UP` de la siguiente pieza, la barra de `ENERGÍA`, la `COLA` de próximas piezas (solo visible con la habilidad) y el estado del `SONIDO`.
 - Un panel derecho con `SCORE`, `LINES` y `LEVEL` (en la misma fila), la siguiente pieza (`NEXT`) y la lista de controles.
@@ -215,7 +214,7 @@ npx playwright install chromium # descarga el navegador (solo la primera vez)
 npm test                        # ejecuta todos los tests
 ```
 
-- Los tests están en `tests/`, uno por área: `core` (bucle, movimiento, rotación, puntuación, nivel y fin de partida), `pieces` (sorteo, piezas especiales, cola y hold), `scoring` (combo, B2B, T-spin, Perfect Clear y sonido), `powers`, `abilities`, `modes`, `records`, `layout` (paneles sin scroll y botón de tema) y `skins`.
+- Los tests están en `tests/`, uno por área: `core` (bucle, movimiento, rotación, puntuación, nivel y fin de partida), `pieces` (sorteo, piezas especiales, cola y hold), `scoring` (combo, B2B, T-spin, Perfect Clear y sonido), `powers`, `abilities`, `modes`, `records` y `layout` (paneles sin scroll y botón de tema).
 - `tests/fixtures.js` carga la página por `file://`, sustituye `Math.random` por un generador con semilla fija para que los resultados sean reproducibles y expone helpers en `window.T`. Por ejemplo, `T.fresh()` inicia una partida con el loop detenido y `T.tick(ms)` avanza el tiempo un frame. Un test también falla si la página lanza cualquier error de JavaScript.
 - El workflow `.github/workflows/tests.yml` ejecuta los tests en cada PR y en cada push a `main`. Si fallan, sube el reporte HTML como artefacto.
 
@@ -229,7 +228,7 @@ npm test                        # ejecuta todos los tests
 - **Canvas 2D API**: todo el renderizado del juego.
 - **`requestAnimationFrame`**: bucle de juego sincronizado con el navegador.
 - **Web Audio API**: efectos de sonido sintetizados, sin archivos de audio.
-- **`localStorage`**: recuerda el tema, la skin, el silencio y los récords.
+- **`localStorage`**: recuerda el tema, el silencio y los récords.
 
 **Sin dependencias en el juego.** No hay bundler ni transpilador; `package.json` solo existe para los tests y GitHub Pages sirve los archivos tal cual.
 
@@ -263,7 +262,6 @@ Algunos parámetros fáciles de ajustar en `game.js`:
 | `ROWS`                               | Filas del tablero                             | `20`                  |
 | `BLOCK`                              | Tamaño en píxeles de cada celda               | `30`                  |
 | `COLORS`                             | Paleta de colores por tipo de celda           | 13 (12 piezas + piedra) |
-| `SKINS`                              | Skins: paleta y forma de dibujar cada celda   | 4 (`COLORS` = Retro)  |
 | `PENTOMINO_CHANCE` / `HOLLOW_CHANCE` | Probabilidad de pentominó / hueca             | `0.10` / `0.02`       |
 | `LINE_SCORES`                        | Puntos por 1, 2, 3 o 4 líneas eliminadas      | `[0,100,300,500,800]` |
 | `POWER_EVERY`                        | Líneas entre power-ups                        | `5`                   |
